@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Карточные шахматы</title>
+<meta name="description" content="Шахматы, где ходом управляют карты. Против бота, вдвоём за одним экраном или с другом по ссылке.">
+<link rel="icon" href="/icon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#1d1626,#fff4e0);--g:light-dark(#f3e6cd,#2b2233);--panel:light-dark(#fffaf0,#1c1523);--sub:light-dark(#574c62,#cbbfd3);
+--r:light-dark(#f2705d,#6a211b);--y:light-dark(#f9c22e,#584008);--gr:light-dark(#5dbd84,#14472f);--b:light-dark(#69abef,#173a69)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--g);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
+body[data-c=r]{--g:var(--r)}body[data-c=y]{--g:var(--y)}body[data-c=g]{--g:var(--gr)}body[data-c=b]{--g:var(--b)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3.4vw,38px);font-weight:900;line-height:1.05}h2{font-size:clamp(28px,4vw,40px);font-weight:900;line-height:1.05}
+button{font:500 16px Rubik,system-ui,sans-serif;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 18px;border:2px solid var(--ink);border-radius:12px;background:var(--panel)}
+.btn.main{background:var(--ink);color:var(--panel)}.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #2456d6;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1120px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}
+.game{display:grid;grid-template-columns:minmax(0,min(620px,calc(100vh - 190px))) minmax(236px,340px);grid-template-rows:auto auto 1fr;gap:16px 28px;justify-content:center;align-items:start;padding-bottom:36px}
+.table{grid-row:1/4}
+.pl{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 2px}
+.pl b{font-weight:700;white-space:nowrap}.pl .sw{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.sw.w{background:#fffdf6}.sw.b{background:#2c2138}
+.cap{display:flex;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.cap button,.cap span{width:30px;height:34px;padding:0;border:0;background:none;border-radius:8px;margin-left:-6px;display:block}
+.cap button{width:42px;height:44px;margin-left:2px;background:#ffd84d}.cap button.on{outline:3px solid #1d1626}
+.cap svg{width:100%;height:100%;display:block}
+.bw{position:relative;border:5px solid #1d1626;border-radius:14px;background:#1d1626;overflow:hidden}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1}
+#board button{position:relative;border:0;padding:0;background:#fbf0da;border-radius:0;aspect-ratio:1;color:#5f4d6a;-webkit-tap-highlight-color:transparent}
+#board button.d{background:#8d7799;color:#fbf0da}
+#board button:focus-visible{outline-offset:-4px;z-index:2}
+#board svg{position:absolute;inset:3%;width:94%;height:94%;display:block;pointer-events:none}
+#board i{position:absolute;font:700 clamp(9px,1.5vw,13px)/1 Rubik,sans-serif;pointer-events:none}
+#board .f{right:4%;bottom:4%}#board .k{left:4%;top:4%}
+#board .last{box-shadow:inset 0 0 0 100px #ffd84d66}
+#board .sel{background:#ffd84d}
+#board .chk{background:#ef4a35}
+#board .done svg{opacity:.5}
+#board .to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#1d1626;opacity:.6}
+#board .to.hit::after{inset:5%;background:none;border:5px solid #1d1626;opacity:.75}
+.over{position:absolute;inset:0;background:#1d1626cc;color:#fff4e0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:16px;z-index:5}
+.over h2{color:#fff4e0}.over p{max-width:32ch}.over .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.over .btn{background:#ffd84d;color:#1d1626;border-color:#1d1626}.over .pc{width:64px;height:64px;padding:4px;border-radius:12px;border:0;background:#fbf0da}
+.side{display:grid;gap:16px;align-content:start;padding-top:46px}
+.cards{display:flex;gap:18px;align-items:center}
+.card{position:relative;width:128px;aspect-ratio:5/7.4;border-radius:16px;border:7px solid #fffdf6;box-shadow:0 0 0 3px #1d1626,5px 7px 0 3px #1d162655;color:#1d1626;display:grid;place-content:center;justify-items:center;gap:6px;background:#f3e6cd;flex:none;overflow:hidden}
+.card.r{background:#f2563f}.card.y{background:#ffc526}.card.g{background:#43b071}.card.b{background:#4b97ea}
+.card.w{background:conic-gradient(#ffc526 25%,#43b071 0 50%,#4b97ea 0 75%,#f2563f 0)}
+.card strong{font:900 60px/1 Rubik,sans-serif}.card.w strong{background:#fffdf6;border-radius:14px;padding:4px 10px;font-size:44px}
+.card .pips{display:flex;flex-wrap:wrap;justify-content:center;width:92px}.card .pips svg{width:17px;height:20px}
+.card>svg{width:70px;height:70px}
+button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15s}
+.deck svg{width:84px;height:84px}.deck:not(:disabled):hover{transform:translateY(-4px)}
+.deck:not(:disabled){box-shadow:0 0 0 3px #1d1626,0 0 0 9px #fffdf6}.deck:disabled{cursor:default}
+.deal{animation:deal .4s}@keyframes deal{from{transform:translateX(-90px) rotateY(90deg)}}
+#say{font-size:19px;font-weight:700;line-height:1.3}#sub{margin-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#log{list-style:none;margin:0;padding:10px 14px;background:var(--panel);border-radius:14px;max-height:172px;overflow:auto;font-size:14px}
+#log li{padding:3px 0}#log b{font-weight:700}
+#new{flex:none}
+#hand:empty{display:none}#hand p{font-weight:700;margin-bottom:10px}
+#hand .row{display:flex;gap:14px;padding:3px}
+#hand .row button{padding:0;transition:transform .15s}.game #hand .card{width:92px;border-width:5px;border-radius:12px;box-shadow:0 0 0 3px #1d1626}.game #hand .card strong{font-size:42px}.game #hand .card.w strong{font-size:27px;padding:3px 6px}.game #hand .card .pips{width:64px}.game #hand .card .pips svg{width:13px;height:16px}.game #hand .card>svg{width:50px;height:50px}
+#hand button:not(:disabled):hover{transform:translateY(-6px)}#hand .row button:not(:disabled){box-shadow:0 0 0 3px #1d1626,0 0 0 7px #fffdf6}#hand button:disabled{cursor:default}#hand .no{opacity:.35}
+.card.back{background:#1d1626}
+#net{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:10px 16px;margin-bottom:12px}#net p{flex:1 1 260px}
+#rooms{display:grid;gap:8px;list-style:none;margin:0;padding:0}#rooms li{display:flex;gap:10px;align-items:center;justify-content:space-between}
+@media(max-width:900px){.game #hand .card{width:70px}.game #hand .card .pips{width:54px}.game #hand .card .pips svg{width:11px;height:14px}.game .card{width:104px}.game{grid-template-columns:minmax(0,1fr) 240px;gap:16px 22px}}
+@media(max-width:680px){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.table{grid-row:auto}#new{white-space:nowrap;padding-inline:12px}.side{padding-top:0;order:-1;gap:10px}.cards{gap:14px}.game .card{width:78px;border-width:5px;border-radius:11px}.card strong{font-size:36px}.card.w strong{font-size:27px;padding:3px 6px}.card .pips{width:56px}.card .pips svg{width:10px;height:12px}.card>svg{width:44px;height:44px}.deck svg{width:52px;height:52px}.side{grid-template-columns:auto minmax(0,1fr);align-items:center}.acts{grid-column:1/-1}.side .acts{min-height:44px}#say{font-size:16px}#sub{font-size:14px;line-height:1.35}.side .txt{min-height:112px;align-content:center;display:grid}header{padding-block:10px}}
+</style>
+<div class="wrap">
+<header><h1>Карточные шахматы</h1><button class="btn" id="new">Новая партия</button></header>
+<div id="net" role="status" hidden></div>
+<main class="game">
+<section class="table" aria-label="Доска">
+<div class="pl" id="p1"></div>
+<div class="bw"><div id="board"></div><div class="over" id="over" hidden></div></div>
+<div class="pl" id="p0"></div>
+</section>
+<section class="side" aria-label="Карты и ход">
+<div class="cards"><button class="card deck" id="deck" aria-label="Взять карту"></button><div id="card"></div></div>
+<div class="txt" aria-live="polite"><div><p id="say"></p><p id="sub"></p></div></div>
+<div class="acts" id="acts"></div>
+</section>
+<section id="hand" aria-label="Карты на руке"></section>
+<ol id="log" aria-label="Запись партии"></ol>
+</main></div>
+
+<style>
+.rules{background:var(--panel);padding-block:clamp(32px,5vw,60px)}
+.rules .lead{max-width:62ch;margin:12px 0 28px;font-size:17px}
+.rl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:26px 32px}
+.rl>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:20px;align-items:start}
+.rl .card{width:68px;border-width:4px;border-radius:10px;box-shadow:0 0 0 2px #1d1626}.rl .card strong{font-size:32px}.rl .card.w strong{font-size:22px;padding:2px 5px}.rl .card>svg{width:38px;height:38px}.rl .pips{width:50px}.rl .pips svg{width:10px;height:12px}
+.rl h3{font-size:18px}
+.fine{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:20px 32px}
+dialog{border:3px solid #1d1626;border-radius:18px;background:var(--panel);color:var(--ink);padding:24px;width:min(440px,calc(100vw - 32px))}
+dialog::backdrop{background:#1d1626aa}
+input[type=text]{font:16px Rubik,system-ui,sans-serif;min-height:44px;padding:8px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--g);color:var(--ink);width:100%}.nm{white-space:nowrap}#net input{flex:1 1 200px}
+dialog form{display:grid;gap:18px}.hint{font-size:14px;color:var(--sub)}fieldset{border:0;padding:0;margin:0;display:grid;gap:4px}legend{font-weight:700;padding:0;margin-bottom:6px}
+label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=radio]{width:20px;height:20px;accent-color:#2456d6;flex:none}
+</style>
+<section class="rules"><div class="wrap">
+<h2>Как играть</h2>
+<p class="lead">Фигуры ходят по обычным шахматным правилам, цель та же: поставить мат. Но в начале каждого хода игрок открывает карту, и она решает, что он сделает.</p>
+<div class="rl" id="rl"></div>
+<div class="fine">
+<div><h3>Три карты на руке</h3><p>В свой ход сыграйте одну из них. К началу следующего хода рука снова пополнится до трёх.</p></div>
+<div><h3>Шах обрывает серию</h3><p>Объявили шах — ход сразу переходит сопернику, даже если остались несделанные ходы. Он уходит из-под шаха первым же ходом.</p></div>
+<div><h3>Мат можно перевернуть</h3><p>Если ходов нет, спасает карта: переворот отдаст безнадёжную позицию сопернику, а +2 или +4 могут закрыть короля вернувшейся фигурой. Нет такой карты — это мат, а без шаха — пат, то есть ничья.</p></div>
+<div><h3>Затянулось</h3><p>Ничья после 60 ходов подряд без взятий, ходов пешкой и возвратов.</p></div>
+</div></div></section>
+<dialog id="dlg" aria-labelledby="dt"><form method="dialog"><h2 id="dt">Новая партия</h2>
+<fieldset id="fr" hidden><legend>Ваши партии по сети</legend><ul id="rooms"></ul></fieldset>
+<fieldset><legend>Соперник</legend><label><input type="radio" name="m" id="m-bot" value="bot">Бот</label><label><input type="radio" name="m" id="m-two" value="two">Два игрока за одним экраном</label><label><input type="radio" name="m" id="m-net" value="net">Друг по ссылке</label><label id="nml" class="nm" hidden>Ваше имя<input type="text" id="nick" maxlength="20" autocomplete="nickname" placeholder="Игрок"></label></fieldset>
+<fieldset><legend>Карты</legend><label><input type="radio" name="h" id="h-1" value="1">Три на руке, выбираете сами</label><label><input type="radio" name="h" id="h-0" value="0">Случайная с верха колоды</label></fieldset>
+<fieldset><legend>Колода</legend><label><input type="radio" name="x" id="x-bal" value="bal">Обычная: числа 1–4, 4 переворота</label><label><input type="radio" name="x" id="x-wildest" value="wildest">Бурная: числа 1–4, 8 переворотов</label><label><input type="radio" name="x" id="x-full" value="full">Полная: числа 0–9, 108 карт</label></fieldset>
+<div class="acts"><button class="btn main" value="go">Начать</button><button class="btn" value="no">Отмена</button></div></form></dialog>
+
+<script src="/engine.js"></script>
+<script src="/app.js"></script>
+</body></html>

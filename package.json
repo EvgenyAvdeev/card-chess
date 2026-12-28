@@ -1,0 +1,17 @@
+{
+  "name": "card-chess",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Карточные шахматы: сервер и браузерная игра",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}
