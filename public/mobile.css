@@ -89,12 +89,93 @@ body:not([data-screen="game"]){--g:light-dark(#f3e6cd,#2b2233)}
 @media(max-width:680px) and (max-height:759px){
   .game-screen:has(#hand>.row+div) .table{width:min(100%,max(238px,calc(100dvh - 321px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
 }
-/* Draw the join arrow with CSS rather than requiring a special font glyph. */
-#homeJoin .tile-icon{position:relative;font-size:0}
-#homeJoin .tile-icon::before{content:"";width:20px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-45deg)}
-#homeJoin .tile-icon::after{content:"";position:absolute;top:11px;right:11px;width:9px;height:9px;border-top:2px solid currentColor;border-right:2px solid currentColor}
 @media(max-width:680px) and (max-height:759px){
   /* Room invitation/acceptance has an extra text field and action row.
      Give that waiting panel room; return to a larger board when seated. */
   .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(100dvh - 409px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+}
+/* A stable app viewport: no page scroll or rubber band on fitting screens.
+   Allow interior scrolling for small keyboards, larger text, and long histories. */
+html{height:100%;overflow:hidden;overscroll-behavior:none;background:#f3e6cd;background:light-dark(#f3e6cd,#2b2233)}
+body[data-screen]{--g:light-dark(#f3e6cd,#2b2233);background:#f3e6cd;background:var(--g);height:100%;margin:0;overflow:hidden;overscroll-behavior:none;transition:none}
+.screen{height:100vh;min-height:0;max-height:100vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+@supports(height:100dvh){.screen{height:100dvh;max-height:100dvh}}
+.screen{height:var(--app-height,100dvh);max-height:var(--app-height,100dvh)}
+.shell{min-height:0}
+.home-screen{justify-content:safe center}
+.screen>.settings-form{flex:1 0 auto;justify-content:safe center}
+.screen>.brand,.screen>.screen-head,.screen>.home-hero,.screen>.home-actions,.screen>.quiet-link,.screen>.home-foot,.screen>.content-panel{flex-shrink:0}
+/* Stable board and warm turn indicator only while the user is playing. */
+body[data-screen=game][data-turn=mine] .bw{border-color:#9b6c23;box-shadow:0 0 0 2px #ffc52688,0 0 15px #ffc52638}
+body[data-screen=game][data-turn=mine] #board button:not(.sel):not(.chk):not(.last){background:#fff1cf}
+body[data-screen=game][data-turn=mine] #board button.d:not(.sel):not(.chk):not(.last){background:#92798f}
+.game-screen .hand-strip{--playing-card:92px;display:grid;grid-template-columns:minmax(0,1fr) calc(var(--playing-card) + 10px);gap:10px;align-items:end;min-width:0}
+.game-screen .hand-source{min-width:0;overflow:hidden}
+.game-screen .draw-source{display:grid;justify-items:start;gap:4px;padding:4px 6px}
+.game-screen .draw-source:has(#deck[hidden]){display:none}
+.game-screen .hand-source #hand:empty{display:none}
+.game-screen .hand-source:has(#hand:not(:empty)) .draw-source{display:none}
+#chosenSlot{display:grid;align-content:end;justify-items:center;gap:4px;min-width:0;padding:4px 0 7px;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+#chosenSlot>span,.draw-source>span{font-size:12px;line-height:1;font-weight:700;color:var(--sub)}
+#chosenSlot #card{width:var(--playing-card);aspect-ratio:5/7.4;display:grid;place-items:center;flex:none}
+#chosenSlot #card:empty{border:2px dashed color-mix(in srgb,var(--ink) 32%,transparent);border-radius:11px;background:transparent}
+.game-screen .hand-strip #hand .card,.game-screen .hand-strip #card .card,.game-screen .hand-strip #deck{width:var(--playing-card)!important;border-width:5px!important;border-radius:12px!important;box-shadow:0 0 0 2px #1d1626!important;gap:3px}
+.game-screen .hand-strip .card strong{font-size:42px}
+.game-screen .hand-strip .card.w strong{font-size:27px;padding:3px 5px}
+.game-screen .hand-strip .card .pips{width:64px}.game-screen .hand-strip .card .pips svg{width:13px;height:16px}
+.game-screen .hand-strip .card>svg{width:50px;height:50px}
+.game-screen .side{grid-template-columns:1fr}
+.game-screen .side .txt{min-height:0}
+.game-screen #hand .row{scrollbar-width:thin}
+@media(min-width:681px){
+ .game-screen .game{grid-template-rows:auto 1fr;align-items:start}
+ .game-screen .hand-strip{grid-column:2;grid-row:2}
+ .game-screen .side{padding-top:46px}
+ #hand:has(>.row+div)>div:last-child{margin-top:3px!important}
+}
+@media(max-width:900px){.game-screen .hand-strip{--playing-card:70px}}
+@media(max-width:680px){
+ .game-screen .hand-strip{--playing-card:48px;grid-template-columns:minmax(0,1fr) calc(var(--playing-card) + 13px);gap:5px}
+ .game-screen .side{grid-template-columns:1fr;gap:4px!important;padding-inline:4px}
+ .game-screen .side .txt{min-height:0!important;padding:3px 0}
+ .game-screen .side .acts{grid-column:1}
+ .game-screen .hand-strip #hand .card,.game-screen .hand-strip #card .card,.game-screen .hand-strip #deck{border-width:3px!important;border-radius:8px!important;box-shadow:0 0 0 1.5px #1d1626!important;gap:2px}
+ .game-screen .hand-strip #hand .card strong,.game-screen .hand-strip #card .card strong{font-size:25px!important}
+ .game-screen .hand-strip #hand .card.w strong,.game-screen .hand-strip #card .card.w strong{font-size:16px!important;padding:2px 3px}
+ .game-screen .hand-strip #card .card .pips{width:36px!important}.game-screen .hand-strip #card .card .pips svg{width:7px!important;height:8px!important}
+ .game-screen .hand-strip #card .card>svg,.game-screen .hand-strip #deck>svg{width:29px!important;height:29px!important}
+ #chosenSlot>span,.draw-source>span{font-size:11px}#chosenSlot{padding:4px 0 5px;gap:3px}
+ #chosenSlot #card:empty{border-radius:8px}
+ .game-screen #hand:has(>.row+div)>.row+div button{font-size:11px;min-height:36px;padding:4px 7px}
+}
+@media(max-width:680px) and (min-height:760px){.game-screen .hand-strip{--playing-card:61px}}
+@media(max-width:680px) and (max-height:759px){
+ .game-screen .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 235px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 277px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#hand>.row+div) .table,.game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 315px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(var(--app-height,100dvh) - 356px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+}
+button{touch-action:manipulation}
+.game-screen #board button{touch-action:manipulation}
+.game-screen #card.is-empty{border:2px dashed color-mix(in srgb,var(--ink) 32%,transparent);border-radius:8px;background:transparent}
+.game-screen #card.is-empty:before{content:none}
+.screen .hand-strip .row{overscroll-behavior:contain}
+/* The active turn gently illuminates the entire game surface. Its edges fade into
+   the stable parchment around the status bar; menu and opponent turn are neutral. */
+body[data-screen=game][data-turn=mine] .game-screen{
+  background:linear-gradient(to bottom,var(--g) 0%,light-dark(#fff0cd,#3b3040) 16%,light-dark(#fff0cd,#3b3040) 84%,var(--g) 100%);
+}
+.profile-identity{gap:9px}
+.profile-identity form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.profile-identity #profileNick{min-width:0;font-size:16px}
+.profile-identity #profileSaveName{font-weight:700}
+@media(min-width:681px){
+  .game-screen .game{padding-bottom:8px}
+  .game-screen .table{grid-row:1/3}
+}
+@media(min-width:901px){
+  .game-screen:has(#net:not([hidden])) .game{grid-template-columns:minmax(0,min(620px,max(260px,calc(var(--app-height,100dvh) - 305px)))) minmax(236px,340px)}
+  .game-screen:has(#net input) .game{grid-template-columns:minmax(0,min(620px,max(260px,calc(var(--app-height,100dvh) - 365px)))) minmax(236px,340px)}
 }

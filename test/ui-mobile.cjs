@@ -11,7 +11,7 @@ const {chromium}=require('playwright');
 const executablePath=process.env.CHROMIUM_PATH;
 
 const project=path.join(__dirname,'..');
-const sizes=[{width:360,height:640},{width:390,height:844}];
+const sizes=[{width:360,height:640},{width:390,height:844},{width:1280,height:800}];
 const shotDir=process.env.SCREENSHOTS_DIR;
 const errors=[];
 const selector=page=>({
@@ -37,9 +37,12 @@ async function noDocumentOverflow(page,label){
   const dims=await page.evaluate(()=>({w:document.scrollingElement.scrollWidth,h:document.scrollingElement.scrollHeight,vw:innerWidth,vh:innerHeight}));
   assert(dims.w<=dims.vw+2,label+' horizontal page overflow: '+JSON.stringify(dims));
   assert(dims.h<=dims.vh+2,label+' vertical page overflow: '+JSON.stringify(dims));
+  const active=await page.locator('.screen:visible').evaluate(el=>({height:el.clientHeight,scrollHeight:el.scrollHeight}));
+  assert(active.scrollHeight<=active.height+2,label+' unnecessary screen overflow: '+JSON.stringify(active));
+
 }
 async function fresh(browser,base,size){
-  const context=await browser.newContext({viewport:size,deviceScaleFactor:1,isMobile:true,hasTouch:true,colorScheme:'light',reducedMotion:'reduce'});
+  const context=await browser.newContext({viewport:size,deviceScaleFactor:1,isMobile:size.width<=390,hasTouch:size.width<=390,colorScheme:'light',reducedMotion:'reduce'});
   const page=await context.newPage();
   page.on('pageerror',e=>errors.push(String(e)));
   // Offline-font scenario: no third-party fetches. Core app runs without webfont.
@@ -96,6 +99,23 @@ async function main(){
       assert.equal(await page.locator('input[name=opponent]:checked').inputValue(),'bot');
       await inViewport(page,s.start,label+' setup submit');
       await noDocumentOverflow(page,label+' bot setup');
+      if(size.width===390){
+        // Simulate reduced dynamic viewport as when keyboard or browser controls
+        // consume height. The screen may scroll; the outer document must not.
+        await page.setViewportSize({width:390,height:360});
+        await page.waitForFunction(()=>innerHeight===360&&document.getElementById('setupScreen').clientHeight<=362);
+        const compact=await page.locator('#setupScreen').evaluate(el=>({h:el.clientHeight,s:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
+        assert(compact.s>compact.h,'compact form should be internally scrollable: '+JSON.stringify(compact));
+        assert(['auto','scroll'].includes(compact.overflow));
+        await s.start.scrollIntoViewIfNeeded();
+        await inViewport(page,s.start,'compact accessible submit');
+        const d=await page.evaluate(()=>[document.scrollingElement.scrollHeight,innerHeight,scrollY]);
+        assert(d[0]<=d[1]+1&&d[2]===0,'document must not scroll with compact viewport');
+        await page.setViewportSize(size);
+        await page.waitForFunction(h=>innerHeight===h&&document.getElementById('setupScreen').clientHeight>=h-2,size.height);
+        await page.locator('#setupScreen').evaluate(el=>el.scrollTop=0);
+        await noDocumentOverflow(page,label+' restored viewport');
+      }
       await screenshot(page,'setup-'+label);
       await s.start.click();
       await checkGame(page,label+' bot default');
@@ -150,9 +170,28 @@ async function main(){
     const label=size.width+'x'+size.height;
     const {context:A,page:a}=await fresh(browser,base,size);
     const {context:B,page:b}=await fresh(browser,base,size);
+    await selector(a).profile.click();
+    await visible(a.locator('#profileNick'));
+    const autoNameA=(await a.locator('#profileNick').inputValue()).trim();
+    assert(autoNameA&&autoNameA!=='Игрок','first visit generated player name');
+    await a.reload();
+    await selector(a).profile.click();
+    assert.equal((await a.locator('#profileNick').inputValue()).trim(),autoNameA,'generated nick retained on reload');
+    await a.locator('#profileNick').fill('Анна');
+    await a.locator('#profileNameForm').locator('button').click();
+    await a.reload();
+    await selector(a).profile.click();
+    assert.equal(await a.locator('#profileNick').inputValue(),'Анна','edited name retained on reload');
+    await a.locator('#profileScreen [data-home]').click();
+
+    await selector(b).profile.click();
+    const autoNameB=(await b.locator('#profileNick').inputValue()).trim();
+    assert(autoNameB&&autoNameB!=='Игрок');
+    await b.locator('#profileScreen [data-home]').click();
+
     await selector(a).create.click();
     await a.locator('input[name=opponent][value=net]').check();
-    await a.locator('#setupNick').fill('Анна');
+    assert.equal(await a.locator('#setupNick').count(),0,'name no longer editable during setup');
     await a.locator('#handCount').selectOption('10');
     await a.locator('#reverse').selectOption('off');
     await a.locator('#maxPerPiece').selectOption('2');
@@ -172,10 +211,21 @@ async function main(){
     await visible(b.locator('#joinError'));
     await b.locator('#joinCode').fill(room);
     await b.locator('#joinForm button').click();
-    await b.locator('#net input:not([readonly])').fill('Борис');
-    await b.locator('#net').getByRole('button',{name:'Играть',exact:true}).click();
+    assert.equal(await b.locator('#jn').count(),0,'name no longer edited on invitation');
+    // Automatic joining uses the stored profile nickname; on legacy versions
+    // this card was an explicit input + "Играть" confirmation.
+    const accept=b.locator('#net').getByRole('button',{name:'Играть',exact:true});
+    await accept.waitFor({state:'visible',timeout:4500});
+    assert.equal(await b.locator('#net input:not([readonly])').count(),0,'invite has no redundant nickname input');
+    await accept.click();
     await b.locator('#net').getByRole('button',{name:'Сдаться',exact:true}).waitFor();
     await a.locator('#net').getByRole('button',{name:'Сдаться',exact:true}).waitFor();
+    assert((await a.locator('#net').innerText()).includes(autoNameB),'friend sees generated name');
+    assert.match(await b.locator('#net').innerText(),/Анна/);
+    const current=(await a.locator('body').getAttribute('data-turn'))==='mine'?a:b;
+    const opponent=current===a?b:a;
+    await current.waitForFunction(()=>document.body.dataset.turn==='mine');
+    await opponent.waitForFunction(()=>document.body.dataset.turn==='other');
     await checkGame(a,'network A');
     await checkGame(b,'network B');
     assert.equal(await a.locator('#hand .card').count(),10);
@@ -186,6 +236,34 @@ async function main(){
     assert.match(await a.locator('#ruleSummary').innerText(),/Ходов фигурой: до 2/);
     assert.match(await a.locator('#ruleSummary').innerText(),/Без переворота/);
     await a.locator('#rulesClose').click();
+    // Play a real network turn: a bal deck has nonzero number cards and plus
+    // cards; choose the smallest available move count to limit actions.
+    const options=await current.locator('#hand button.card:not(:disabled)').evaluateAll(cards=>cards.map((el,index)=>{
+      const label=el.getAttribute('aria-label')||'';
+      const n=label.match(/Число ([1-4])(?: |$)/);
+      const plus=/Сыграть: \+[24]/.test(label);
+      return {label,moves:n?Number(n[1]):plus?1:99};
+    }).filter(x=>x.moves<99).sort((a,b)=>a.moves-b.moves));
+    if(options.length){
+      const ownWhite=await current.locator('#p0 .sw').evaluate(el=>el.classList.contains('w'));
+      const beforeBg=await current.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor);
+      await current.locator('#hand').getByRole('button',{name:options[0].label,exact:true}).first().click();
+      await current.locator('#card .card').waitFor();
+      await opponent.locator('#card .card').waitFor();
+      for(const file of 'edac'.slice(0,options[0].moves)){
+        await current.locator('#board button[aria-label^="'+file+(ownWhite?'2,':'7,')+'"]').click();
+        await current.locator('#board button[aria-label^="'+file+(ownWhite?'4':'5')+'"]').click();
+      }
+      await current.waitForFunction(()=>document.body.dataset.turn==='other');
+      await opponent.waitForFunction(()=>document.body.dataset.turn==='mine');
+      assert.equal(await current.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),beforeBg);
+      assert.equal(await current.locator('#card .card').getAttribute('aria-label'),await opponent.locator('#card .card').getAttribute('aria-label'));
+      await checkGame(current,label+' played own network move');
+      await checkGame(opponent,label+' played opponent turn');
+    }else{
+      console.log('INFO: no ordinary numeric or plus cards in random draw; actual moves covered by deterministic test/ui-turn.cjs');
+    }
+
     // Link entry in the same authenticated context reconnects to the room.
     await b.locator('#gameHome').click();
     await selector(b).join.click();
@@ -193,10 +271,11 @@ async function main(){
     await b.locator('#joinForm button').click();
     await visible(b.locator('#board'));
     await b.locator('#net').getByRole('button',{name:'Сдаться',exact:true}).waitFor();
-    assert.equal(await b.locator('#hand .card').count(),10);
+    const retainedHand=await b.locator('#hand .card').count();
+    assert(retainedHand>=9&&retainedHand<=10);
     await b.reload();
     await b.locator('#net').getByRole('button',{name:'Сдаться',exact:true}).waitFor();
-    assert.equal(await b.locator('#hand .card').count(),10);
+    assert.equal(await b.locator('#hand .card').count(),retainedHand);
     // Result and profile should record one finished party, not each visit to it.
     await b.locator('#net').getByRole('button',{name:'Сдаться',exact:true}).click();
     await b.locator('#net').getByRole('button',{name:'Точно сдаться?',exact:true}).click();

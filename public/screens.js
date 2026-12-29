@@ -30,15 +30,16 @@ function show(n){
  if(!sections[n])return;const changed=active!==n;active=n;
  for(const[k,el]of Object.entries(sections))el.hidden=k!==n;
  document.body.dataset.screen=n;
- if(changed)window.scrollTo(0,0);
+ if(n!=='game')document.body.dataset.turn='neutral';
+ if(changed){sections[n].scrollTop=0;updateViewport()}
  if(n==='home')$('homeResume').hidden=!api.localResume?.();
  if(n==='join'){rooms();$('joinError').hidden=true}
- if(n==='profile')profile();
+ if(n==='profile'){profile();$('profileNick').value=api.nick();$('profileNameStatus').textContent='Будет видно друзьям в новых сетевых партиях.'}
  if(n==='setup')updateForm();
 }
 function updateForm(){
  const m=value('opponent');
- $('botDifficulty').hidden=m!=='bot';$('friendName').hidden=m!=='net';
+ $('botDifficulty').hidden=m!=='bot';
  $('handCountRow').hidden=value('handMode')!=='hand';
  $('deckHint').textContent=decks[value('kind')||'bal'][1];
 }
@@ -51,16 +52,24 @@ function rules(s){const c=s?.settings||s?.config||config();
 function openRules(s){rules(s);$('rulesDialog').showModal()}
 function joinCode(v){v=v.trim();if(/^[\w-]{6,20}$/.test(v))return v;
  try{const u=new URL(v,location.origin);return u.pathname.match(/^\/g\/([\w-]{6,20})\/?$/)?.[1]||null}catch{return null}}
+// Safari and other mobile browsers shrink only the visual viewport for the keyboard.
+// Let the open screen itself scroll; never move the document or compensate when zoomed.
+function updateViewport(){const vv=window.visualViewport;
+ if(vv&&Math.abs(vv.scale-1)<.01)document.documentElement.style.setProperty('--app-height',Math.floor(vv.height)+'px');
+ else document.documentElement.style.removeProperty('--app-height')}
 function init(callbacks){
+ updateViewport();window.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('resize',updateViewport,{passive:true});
+
  api=callbacks;
  $('homeCreate').onclick=()=>show('setup');$('homeJoin').onclick=()=>show('join');$('homeProfile').onclick=()=>show('profile');$('homeResume').onclick=()=>api.resume();
  document.querySelectorAll('[data-home]').forEach(x=>x.onclick=()=>show('home'));
  $('gameHome').onclick=()=>show('home');$('new').onclick=()=>show('setup');
  $('setupRules').onclick=()=>openRules(null);$('rulesButton').onclick=()=>openRules(last);
  $('rulesClose').onclick=()=>$('rulesDialog').close();
- $('setupNick').value=api.nick?.()||'';
+ api.nick();
+ $('profileNameForm').onsubmit=e=>{e.preventDefault();$('profileNick').value=api.setNick($('profileNick').value);$('profileNameStatus').textContent='Имя сохранено. Будет видно в новых сетевых партиях.'};
  $('setupForm').addEventListener('change',updateForm);
- $('setupForm').onsubmit=e=>{e.preventDefault();api.start(value('opponent'),value('kind'),config(),$('setupNick').value)};
+ $('setupForm').onsubmit=e=>{e.preventDefault();api.start(value('opponent'),value('kind'),config(),api.nick())};
  $('joinForm').onsubmit=e=>{e.preventDefault();const id=joinCode($('joinCode').value);if(!id){$('joinError').textContent='Нужна ссылка на комнату или её код.';$('joinError').hidden=false;return}$('joinError').hidden=true;api.join(id)};
  show('home');
 }

@@ -36,6 +36,7 @@ const who=n=>mode==='bot'?['Вы','Бот'][n]:mode==='net'?(n===G?.me?'Вы':G?
 const cur=()=>E.owner(S,S.turn);
 // away: сейчас ходит не тот, кто сидит за этим экраном
 const away=()=>mode==='bot'?cur()===1:mode==='net'?!ready()||cur()!==G.me:false,covered=()=>mode==='two'&&S.hm&&seen!==cur();
+function turnIndicator(){document.body.dataset.turn=CCScreens.active()!=='game'||!S||S.phase==='over'||!ready()||netMsg||covered()?'neutral':away()?'other':'mine'}
 const NM={P:'пешка',N:'конь',B:'слон',R:'ладья',Q:'ферзь',K:'король'};
 const targets=()=>S.phase!=='play'||away()?[]:dropT?E.drops(S,dropT):sel!==null&&S.left?E.moves(S,sel):[];
 function say(){const me=who(cur()),you=me==='Вы',col=S.turn==='w'?'белыми':'чёрными',ch=S.phase!=='over'&&E.inCheck(S.b,S.turn);let a='',b='';
@@ -58,14 +59,14 @@ const p=document.createElement('p');p.textContent=mode==='two'?'Карты: '+wh
 if(S.hand[n][0]?.k==='hidden'){p.textContent='Карты';row.innerHTML=S.hand[n].map(()=>BACK).join('');return}
 if(cov){row.innerHTML=S.hand[n].map(()=>BACK).join('');const a=document.createElement('div');a.style.marginTop='14px';mkBtn(a,'Показать карты',()=>{seen=cur();render()},'main');H.append(a);return}
 S.hand[n].forEach((k,i)=>{const ok=!my||E.playable(S,k),x=document.createElement('button');x.type='button';x.className='card '+k.c+(ok?'':' no');x.innerHTML=face(k);x.disabled=!my||!ok;x.setAttribute('aria-label',`Сыграть: ${title(k)} ${COL[k.c]}`);x.onclick=()=>useCard(i);row.append(x)})}
-function banner(){const N=$('net');N.innerHTML='';let t='',bs=[],link='';
+function banner(){turnIndicator();const N=$('net');N.innerHTML='';let t='',bs=[],link='';
 if(mode==='net'){if(netMsg)t=netMsg;else if(!G)t='Подключаемся к партии…';
-else if(G.me<0){t=`${G.seats[0].name} приглашает вас сыграть.`;const x=document.createElement('input');x.type='text';x.maxLength=20;x.placeholder='Ваше имя';x.setAttribute('aria-label','Ваше имя');x.value=nick();x.id='jn';bs=[['Играть',()=>{setNick(x.value);send({t:'take',name:nick()})}]];link=x}
+else if(G.me<0){t=G.seats[0].name+' приглашает вас сыграть.';bs=[['Играть',()=>send({t:'take',name:nick()})]]}
 else if(!G.seats[1]){t='Отправьте другу ссылку. Как только он войдёт, партия начнётся.';const x=document.createElement('input');x.type='text';x.readOnly=true;x.value=location.origin+'/g/'+G.id;x.setAttribute('aria-label','Ссылка на партию');x.onfocus=()=>x.select();link=x;bs=[['Скопировать',async e=>{const b=e.currentTarget;x.select();try{await navigator.clipboard.writeText(x.value)}catch{document.execCommand('copy')}b.textContent='Скопировано'}]]}
 else{const o=G.seats[1-G.me];t=`Партия с игроком ${o.name}${o.on?'':'. Сейчас не в сети, партия сохранена'}.`;if(S.phase!=='over')bs=[['Сдаться',resign]]}
 if(!ready()||netMsg)bs.push(['В меню',()=>{location.href='/'}])}
 N.hidden=!t;if(!t)return;const p=document.createElement('p');p.textContent=t;const a=document.createElement('div');a.className='acts';bs.forEach(b=>mkBtn(a,...b));N.append(p);if(link)N.append(link);N.append(a)}
-function render(){const choices=S.phase==='wild'&&!away()?E.paints(S):[];const px=new Set(choices.filter(x=>x.mode===paintMode&&paintSel.every(i=>x.sq.includes(i))).flatMap(x=>x.sq));document.body.dataset.c=S.card?S.card.c:'';const V=view(),tg=targets(),ck=E.inCheck(S.b,S.turn)?E.kingAt(S.b,S.turn):-1,act=S.phase==='play'&&S.left>0&&!away();
+function render(){const choices=S.phase==='wild'&&!away()?E.paints(S):[];const px=new Set(choices.filter(x=>x.mode===paintMode&&paintSel.every(i=>x.sq.includes(i))).flatMap(x=>x.sq));turnIndicator();const V=view(),tg=targets(),ck=E.inCheck(S.b,S.turn)?E.kingAt(S.b,S.turn):-1,act=S.phase==='play'&&S.left>0&&!away();
 cells.forEach((x,v)=>{const i=V?63-v:v,p=S.b[i],t=tg.some(m=>m.to===i)||px.has(i),g=x.classList;
 x.innerHTML=(p?pc(p.t,p.c):'')+(v>55?`<i class="f">${'abcdefgh'[i&7]}</i>`:'')+(v%8===0?`<i class="k">${8-(i>>3)}</i>`:'');
 g.toggle('last',S.last.includes(i));g.toggle('sel',i===sel||paintSel.includes(i));g.toggle('to',t);g.toggle('hit',t&&!!p);g.toggle('chk',i===ck);g.toggle('done',!!p&&S.phase==='play'&&!E.mayMove(S,p));
@@ -80,7 +81,7 @@ $('log').innerHTML=S.log.slice(-40).reverse().map(l=>`<li><b>${esc(who(l.who))},
 const o=$('over');if(S.phase==='over'&&!shut){const q=S.res,mine=q.win!==undefined&&who(q.win)==='Вы';o.hidden=false;
 o.innerHTML=`<h2>${q.why==='mate'?(mine?'Мат, вы победили':'Мат, победа: '+esc(who(q.win))):q.why==='resign'?(mine?'Соперник сдался, вы победили':'Вы сдались'):'Ничья'}</h2><p>${q.why==='mate'?'Мат поставили '+(q.c==='w'?'белые':'чёрные')+'.':q.why==='stale'?'Пат: ходов нет, а шаха тоже нет.':q.why==='quiet'?'60 ходов без взятий, ходов пешкой и возвратов.':''}</p><div class="row"></div>`;
 const R=o.lastChild;mkBtn(R,'Сыграть ещё',()=>mode==='net'?send({t:'again'}):begin(mode,S.kind,S.hm,S.settings));mkBtn(R,'Посмотреть доску',()=>{shut=true;render()})}else o.hidden=true;CCScreens.game(S,mode,mode==='net'?(G?.me??-1):0)}
-function showCard(deal){$('card').innerHTML=S.card?cardEl(S.card):S.hm?BACK:'';if(deal)$('card').firstChild?.classList.add('deal')}
+function showCard(deal){const slot=$('card');slot.innerHTML=S.card?cardEl(S.card):'';slot.classList.toggle('is-empty',!S.card);slot.setAttribute('aria-label',S.card?'Разыграна: '+title(S.card):'Карта пока не выбрана');if(deal)slot.firstChild?.classList.add('deal')}
 // Локальная партия живёт в браузере, сетевая — только на сервере
 function save(){if(mode!=='net')try{localStorage.setItem(KEY,JSON.stringify({S,mode}))}catch{}}
 const push=()=>hist.push(JSON.stringify(S));
@@ -97,11 +98,11 @@ if(t.length>1){const o=$('over');o.hidden=false;o.innerHTML='<h2>Кем стан
 if(t.length){doMove(t[0]);robot();return}
 const p=S.b[i];dropT=null;sel=p&&p.c===S.turn&&i!==sel&&S.left&&E.mayMove(S,p)?i:null;render()}
 // Поворот доски: крутим старую картинку, потом рисуем новую
-async function spin(){document.body.dataset.c=S.card.c;$('deck').disabled=true;$('acts').innerHTML=$('hand').innerHTML='';$('say').textContent='Переворот!';$('sub').textContent='Игроки меняются фигурами.';
+async function spin(){turnIndicator();$('deck').disabled=true;$('acts').innerHTML=$('hand').innerHTML='';$('say').textContent='Переворот!';$('sub').textContent='Игроки меняются фигурами.';
 if(calm)return;await wait(350);const o={duration:900,easing:'ease-in-out',fill:'forwards'},an=[bt.animate([{transform:'rotate(0)'},{transform:'rotate(180deg)'}],o)];bt.querySelectorAll('svg').forEach(s=>an.push(s.animate([{transform:'rotate(0)'},{transform:'rotate(-180deg)'}],o)));await wait(930);an.forEach(a=>a.cancel())}
 async function take(i){const old=view();if(S.hm&&!away())push();else hist=[];if(!E.play(S,i)){hist.pop();return}
 if(S.card.k==='rev'||S.phase==='over')hist=[];save();showCard(true);const g=gen;
-if(view()!==old){busy=true;await spin();busy=false}if(mode==='two'&&S.card.k==='rev'&&S.note==='rev')seen=cur();
+if(view()!==old){busy=true;await spin();busy=false}if(g!==gen)return;if(mode==='two'&&S.card.k==='rev'&&S.note==='rev')seen=cur();
 sel=dropT=null;showCard(false);render()}
 async function useCard(i){if(busy||pend||S.phase!=='draw'||away()||covered())return;if(mode==='net')return send({t:'play',i});await take(i);robot()}
 $('deck').onclick=()=>{if(!S.hm)useCard(0)};
@@ -117,7 +118,12 @@ function begin(m,k,h,settings){if(mode==='net')leave();gen++;mode=m;S=E.start(k,
 // ---- Сеть: сервер ведёт партию, браузер только показывает её и просит сделать ход ----
 const RK='card-chess-rooms',NK='card-chess-nick';
 const ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const nick=()=>String(ls(NK,'')),setNick=v=>put(NK,v.trim().slice(0,20)),mem={};
+function cleanNick(v){return typeof v==='string'?v.replace(/[\p{C}]/gu,'').trim().slice(0,20):''}
+let savedNick=cleanNick(ls(NK,''));
+function randomNick(){const words=['Конь','Ферзь','Ладья','Шахматист','Игрок','Гроссмейстер','Слон'];const r=new Uint32Array(2);crypto.getRandomValues(r);return words[r[0]%words.length]+' '+(1000+r[1]%9000)}
+function nick(){if(!savedNick){savedNick=randomNick();put(NK,savedNick)}return savedNick}
+function setNick(v){savedNick=cleanNick(v)||nick();put(NK,savedNick);return savedNick}
+const mem={};
 const known=()=>ls(RK,{}),token=id=>known()[id]?.token||mem[id];
 function remember(id,x){if(x.token)mem[id]=x.token;const k=known();k[id]={...k[id],...x,at:Date.now()};put(RK,Object.fromEntries(Object.entries(k).sort((a,b)=>b[1].at-a[1].at).slice(0,20)))}
 function forget(id){const k=known();delete k[id];put(RK,k)}
@@ -133,7 +139,7 @@ if(m.t==='state'){retry=0;netMsg='';state(m)}};
 w.onclose=()=>{if(w!==ws||stop)return;pend=false;netMsg='Связь прервалась, подключаемся снова…';banner();rtimer=setTimeout(()=>connect(first),Math.min(10000,500*2**retry++))}}
 async function state(m){const same=G&&G.n===m.n&&G.me===m.me&&!!G.seats[1]===!!m.seats[1],presenceChanged=G&&JSON.stringify(G.seats)!==JSON.stringify(m.seats),was=G?S:null,old=view();G={id:m.room,me:m.me,seats:m.seats,n:m.n,undo:m.undo};
 if(m.me>=0)remember(G.id,{opp:m.seats[1-m.me]?.name||'',over:m.S.phase==='over'});
-if(same){if(presenceChanged){banner();bar('p0',bottom());bar('p1',1-bottom())}return}
+if(same){turnIndicator();if(presenceChanged||$('net').textContent.includes('Связь прервалась')){banner();bar('p0',bottom());bar('p1',1-bottom())}return}
 S=m.S;resetPaint();sel=dropT=null;shut=false;document.title=(S.phase!=='over'&&ready()&&!away()?'Ваш ход! ':'')+TITLE;showCard(!!was&&!!S.card&&S.log.length>was.log.length);if(busy)return;
 if(was&&view()!==old&&S.card?.k==='rev'&&S.log.length>=was.log.length){busy=true;await spin();busy=false;showCard();render();return}
 render();if(was&&S.card?.k!=='wild'&&S.last.length===2&&S.last.join()!==was.last.join())slide({from:S.last[0],to:S.last[1]})}
@@ -149,6 +155,6 @@ E.upgrade(S);
 hist=[];seen=null;shut=false;CCScreens.show('game');done()}
 CCScreens.init({start(m,kind,config,name){if(m==='net'){setNick(name||'');enter({t:'create',kind,hm:config.handSize>0,settings:config,name:nick()})}else begin(m,kind,config.handSize>0,config)},
 join(id){if(!/^[\w-]{6,20}$/.test(id))return;location.assign('/g/'+id)},resume:resumeLocal,
-listRooms:known,localResume:()=>!!localGame(),nick});
+listRooms:known,localResume:()=>!!localGame(),nick,setNick});
 if(rm)enter({t:'join',room:rm,token:token(rm)});else CCScreens.show('home');
 }

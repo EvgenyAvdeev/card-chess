@@ -17,7 +17,6 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--g);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
-body[data-c=r]{--g:var(--r)}body[data-c=y]{--g:var(--y)}body[data-c=g]{--g:var(--gr)}body[data-c=b]{--g:var(--b)}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3.4vw,38px);font-weight:900;line-height:1.05}h2{font-size:clamp(28px,4vw,40px);font-weight:900;line-height:1.05}
 button{font:500 16px Rubik,system-ui,sans-serif;color:inherit;cursor:pointer}
 .btn{min-height:44px;padding:8px 18px;border:2px solid var(--ink);border-radius:12px;background:var(--panel)}
@@ -92,7 +91,7 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
   </div>
   <div class="home-actions">
     <button class="nav-tile primary" id="homeCreate" aria-label="Создать игру"><span class="tile-icon">＋</span><span><b>Создать игру</b><small>С другом или ботом</small></span><span class="arr">›</span></button>
-    <button class="nav-tile" id="homeJoin" aria-label="Присоединиться"><span class="tile-icon">↗</span><span><b>Присоединиться</b><small>По коду или ссылке</small></span><span class="arr">›</span></button>
+    <button class="nav-tile" id="homeJoin" aria-label="Присоединиться"><span class="tile-icon"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h7v7M19 5 7 17"/><path d="M5 8v11h11"/></svg></span><span><b>Присоединиться</b><small>По коду или ссылке</small></span><span class="arr">›</span></button>
     <button class="nav-tile" id="homeProfile" aria-label="Профиль"><span class="tile-icon">◎</span><span><b>Профиль</b><small>Ваши партии и статистика</small></span><span class="arr">›</span></button>
   </div>
   <button class="quiet-link" id="homeResume" hidden>Продолжить локальную игру ›</button>
@@ -104,7 +103,6 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
     <div class="settings-list">
       <fieldset class="setting"><legend>Соперник</legend><div class="segments"><label><input type="radio" name="opponent" value="bot" checked><span>Бот</span></label><label><input type="radio" name="opponent" value="net"><span>Друг</span></label><label><input type="radio" name="opponent" value="two"><span>Вдвоём</span></label></div></fieldset>
       <div class="setting detail-setting" id="botDifficulty"><label for="difficulty">Сложность</label><select id="difficulty"><option value="easy">Лёгкая</option><option value="normal" selected>Обычная</option></select></div>
-      <div class="setting detail-setting" id="friendName" hidden><label for="setupNick">Ваше имя</label><input type="text" id="setupNick" maxlength="20" autocomplete="nickname" placeholder="Игрок"></div>
       <fieldset class="setting"><legend>Карты на руке</legend><div class="segments two-seg"><label><input type="radio" name="handMode" value="random"><span>С верха колоды</span></label><label><input type="radio" name="handMode" value="hand" checked><span>Выбор из руки</span></label></div><div class="detail-setting" id="handCountRow"><label for="handCount">Количество</label><select id="handCount" aria-label="Количество карт на руке"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div></fieldset>
       <fieldset class="setting"><legend>Колода</legend><div class="segments"><label><input type="radio" name="kind" value="bal" checked><span>Обычная</span></label><label><input type="radio" name="kind" value="wildest"><span>Бурная</span></label><label><input type="radio" name="kind" value="full"><span>Полная</span></label></div><p class="setting-hint" id="deckHint">Числа 1–4 · 4 переворота</p></fieldset>
       <div class="setting detail-setting"><label for="maxPerPiece">Ходов одной фигурой</label><select id="maxPerPiece" aria-label="Максимальное число ходов одной фигурой"><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
@@ -122,6 +120,7 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 </main>
 <main class="shell screen profile-screen" id="profileScreen" hidden aria-labelledby="profileTitle">
   <header class="screen-head"><button class="btn icon-btn" data-home aria-label="На главную">‹</button><h1 id="profileTitle" tabindex="-1">Профиль</h1></header>
+  <section class="content-panel profile-identity"><h2>Ваше имя</h2><form id="profileNameForm"><label for="profileNick" class="sr-only">Имя игрока</label><input type="text" id="profileNick" maxlength="20" autocomplete="nickname" aria-label="Имя игрока" required><button type="submit" class="btn" id="profileSaveName">Сохранить</button></form><p class="hint" id="profileNameStatus" aria-live="polite">Будет видно друзьям в новых сетевых партиях.</p></section>
   <section class="content-panel"><h2>Ваши результаты</h2><p class="hint">Хранятся на этом устройстве. Аккаунт не нужен.</p><div class="stat-grid" id="profileStats"></div></section>
   <section class="content-panel"><h2>История партий</h2><ol id="profileHistory" class="profile-history"></ol></section>
 </main>
@@ -135,11 +134,13 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 <div class="pl" id="p0"></div>
 </section>
 <section class="side" aria-label="Карты и ход">
-<div class="cards"><button class="card deck" id="deck" aria-label="Взять карту"></button><div id="card"></div></div>
 <div class="txt" aria-live="polite"><div><p id="say"></p><p id="sub"></p></div></div>
 <div class="acts" id="acts"></div>
 </section>
-<section id="hand" aria-label="Карты на руке"></section>
+<section class="hand-strip" aria-label="Карты">
+<div class="hand-source"><section id="hand" aria-label="Карты на руке"></section><div class="draw-source"><span>Колода</span><button class="card deck" id="deck" aria-label="Взять карту"></button></div></div>
+<div id="chosenSlot" aria-label="Сыгранная карта"><span>Сыграна</span><div id="card"></div></div>
+</section>
 
 </main></div>
 
