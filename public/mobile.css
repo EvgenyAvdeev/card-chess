@@ -179,3 +179,69 @@ body[data-screen=game][data-turn=mine] .game-screen{
   .game-screen:has(#net:not([hidden])) .game{grid-template-columns:minmax(0,min(620px,max(260px,calc(var(--app-height,100dvh) - 305px)))) minmax(236px,340px)}
   .game-screen:has(#net input) .game{grid-template-columns:minmax(0,min(620px,max(260px,calc(var(--app-height,100dvh) - 365px)))) minmax(236px,340px)}
 }
+/* Separate status and current-card hierarchy. Current-card geometry is stable in
+   both empty and full states; adjacent hands always align to their bottom edge. */
+.game-screen .status-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;min-height:44px}
+.game-screen .undo-turn{padding:0!important;width:44px;min-width:44px;height:44px;min-height:44px!important;display:grid;place-items:center;align-self:center;border-radius:11px}
+.game-screen .undo-turn[disabled]{opacity:.3}
+.game-screen .undo-turn[hidden]{display:grid!important;visibility:hidden;pointer-events:none}
+.game-screen .hand-strip{--playing-card:76px;--current-card:calc(var(--playing-card) * 1.5);grid-template-columns:minmax(0,1fr) calc(var(--current-card) + 10px)}
+#chosenSlot #card{width:var(--current-card);aspect-ratio:5/7.4}
+.game-screen .hand-strip #card .card{width:var(--current-card)!important}
+.game-screen .hand-strip #card .card strong{font-size:52px!important}
+.game-screen .hand-strip #card .card.w strong{font-size:34px!important}
+.game-screen .hand-strip #card .card .pips{width:82px!important}
+.game-screen .hand-strip #card .card .pips svg{width:16px!important;height:19px!important}
+.game-screen .hand-strip #card .card>svg{width:62px!important;height:62px!important}
+.game-screen .hand-source{padding:1px 0}
+.profile-appearance{padding-block:8px!important}
+.profile-appearance .detail-setting{min-height:44px}
+.profile-appearance label{font-size:15px}
+.profile-appearance select{min-height:40px;height:40px;font-size:14px;max-width:60%}
+@media(max-width:900px){.game-screen .hand-strip{--playing-card:64px}}
+@media(max-width:680px){
+ .game-screen .hand-strip{--playing-card:48px;grid-template-columns:minmax(0,1fr) calc(var(--current-card) + 11px)}
+ #chosenSlot>span{font-size:11px}
+ .game-screen .hand-strip #card .card strong{font-size:38px!important}
+ .game-screen .hand-strip #card .card.w strong{font-size:23px!important}
+ .game-screen .hand-strip #card .card .pips{width:50px!important}
+ .game-screen .hand-strip #card .card .pips svg{width:10px!important;height:12px!important}
+ .game-screen .hand-strip #card .card>svg{width:43px!important;height:43px!important}
+}
+@media(max-width:680px) and (min-height:760px){.game-screen .hand-strip{--playing-card:61px}}
+@media(max-width:680px) and (max-height:759px){
+ .game-screen .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 281px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 323px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#hand>.row+div) .table,.game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 320px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 355px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(var(--app-height,100dvh) - 398px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+}
+/* Explicit palettes work even on Safari versions before CSS light-dark().
+   Preserve the original cream/plum visual language rather than invert it. */
+html:root{--app-bg:#f3e6cd;--ink:#1d1626;--panel:#fffaf0;--sub:#574c62;--surface-turn:#fff0cd;--board-light:#fbf0da;--board-dark:#8d7799;--board-on-light:#fff1cf;--board-on-dark:#92798f;--board-label:#5f4d6a;--turn-ring:#9b6c23;--turn-glow:#ffc52638;--turn-outline:#ffc52688;--link-focus:#2456d6}
+:root[data-theme=light]{color-scheme:light}
+@media(prefers-color-scheme:dark){
+ html:root:not([data-theme=light]){--app-bg:#211b28;--ink:#fff4e0;--panel:#322839;--sub:#cfc1d5;--surface-turn:#3c303d;--board-light:#d9c8b1;--board-dark:#74647f;--board-on-light:#e4cc9e;--board-on-dark:#89718e;--board-label:#483a52;--turn-ring:#e6bc6c;--turn-glow:#e8c08028;--turn-outline:#e8c08088;--link-focus:#a9c5ff}
+}
+html:root[data-theme=dark]{color-scheme:dark;--app-bg:#211b28;--ink:#fff4e0;--panel:#322839;--sub:#cfc1d5;--surface-turn:#3c303d;--board-light:#d9c8b1;--board-dark:#74647f;--board-on-light:#e4cc9e;--board-on-dark:#89718e;--board-label:#483a52;--turn-ring:#e6bc6c;--turn-glow:#e8c08028;--turn-outline:#e8c08088;--link-focus:#a9c5ff}
+html{background:var(--app-bg)}
+body[data-screen],body[data-screen][data-c]{--g:var(--app-bg);background:var(--app-bg)}
+body[data-screen=game][data-turn=mine] .game-screen{background:linear-gradient(to bottom,var(--app-bg) 0%,var(--surface-turn) 16%,var(--surface-turn) 84%,var(--app-bg) 100%)}
+body[data-screen=game][data-turn=mine] .bw{border-color:var(--turn-ring);box-shadow:0 0 0 2px var(--turn-outline),0 0 15px var(--turn-glow)}
+.game-screen #board button:not(.sel):not(.chk):not(.last){background:var(--board-light);color:var(--board-label)}
+.game-screen #board button.d:not(.sel):not(.chk):not(.last){background:var(--board-dark);color:#fff4e0}
+body[data-screen=game][data-turn=mine] #board button:not(.sel):not(.chk):not(.last){background:var(--board-on-light)}
+body[data-screen=game][data-turn=mine] #board button.d:not(.sel):not(.chk):not(.last){background:var(--board-on-dark)}
+:focus-visible{outline-color:var(--link-focus)}
+.segments input:focus-visible+span{outline-color:var(--link-focus)}
+.nav-tile.primary .tile-icon{background:#fffaf0;color:#1d1626}
+.nav-tile.primary small{color:#523d22}
+.rules-dialog .rl .card{color:#1d1626}
+/* The reserved control stays beside the primary status (not centered against
+   longer second-line guidance). */
+.game-screen .status-row{align-items:start}
+.game-screen .undo-turn{align-self:start}
+@media(min-width:681px){
+  .game-screen .status-row{min-height:110px}
+}
+html body{--g:var(--app-bg);background:var(--app-bg);transition:none}

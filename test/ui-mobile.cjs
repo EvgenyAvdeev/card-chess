@@ -250,6 +250,17 @@ async function main(){
       await current.locator('#hand').getByRole('button',{name:options[0].label,exact:true}).first().click();
       await current.locator('#card .card').waitFor();
       await opponent.locator('#card .card').waitFor();
+      const selected=await current.locator('#card .card').getAttribute('aria-label');
+      await current.locator('#undoTurn').click();
+      await current.locator('#card .card').waitFor({state:'detached'});
+      await opponent.locator('#card .card').waitFor({state:'detached'});
+      assert.equal(await current.locator('#hand .card').count(),10,'network undo restores card in player hand');
+      assert(!await current.locator('#undoTurn').isVisible(),'no undo after restoring draw state');
+      await current.locator('#hand').getByRole('button',{name:options[0].label,exact:true}).first().click();
+      await current.locator('#card .card').waitFor();
+      await opponent.locator('#card .card').waitFor();
+      assert.equal(await current.locator('#card .card').getAttribute('aria-label'),selected);
+      assert.equal(await opponent.locator('#card .card').getAttribute('aria-label'),selected);
       for(const file of 'edac'.slice(0,options[0].moves)){
         await current.locator('#board button[aria-label^="'+file+(ownWhite?'2,':'7,')+'"]').click();
         await current.locator('#board button[aria-label^="'+file+(ownWhite?'4':'5')+'"]').click();

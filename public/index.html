@@ -6,6 +6,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/app-icon-192.png">
 <meta name="theme-color" content="#f3e6cd">
+<script src="/theme-init.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/mobile.css">
@@ -121,6 +122,7 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 <main class="shell screen profile-screen" id="profileScreen" hidden aria-labelledby="profileTitle">
   <header class="screen-head"><button class="btn icon-btn" data-home aria-label="На главную">‹</button><h1 id="profileTitle" tabindex="-1">Профиль</h1></header>
   <section class="content-panel profile-identity"><h2>Ваше имя</h2><form id="profileNameForm"><label for="profileNick" class="sr-only">Имя игрока</label><input type="text" id="profileNick" maxlength="20" autocomplete="nickname" aria-label="Имя игрока" required><button type="submit" class="btn" id="profileSaveName">Сохранить</button></form><p class="hint" id="profileNameStatus" aria-live="polite">Будет видно друзьям в новых сетевых партиях.</p></section>
+  <section class="content-panel profile-appearance"><div class="detail-setting"><label for="themeChoice">Оформление</label><select id="themeChoice"><option value="system">Как в системе</option><option value="light">Светлое</option><option value="dark">Тёмное</option></select></div></section>
   <section class="content-panel"><h2>Ваши результаты</h2><p class="hint">Хранятся на этом устройстве. Аккаунт не нужен.</p><div class="stat-grid" id="profileStats"></div></section>
   <section class="content-panel"><h2>История партий</h2><ol id="profileHistory" class="profile-history"></ol></section>
 </main>
@@ -134,12 +136,12 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 <div class="pl" id="p0"></div>
 </section>
 <section class="side" aria-label="Карты и ход">
-<div class="txt" aria-live="polite"><div><p id="say"></p><p id="sub"></p></div></div>
+<div class="status-row"><div class="txt" aria-live="polite"><div><p id="say"></p><p id="sub"></p></div></div><button class="btn undo-turn" id="undoTurn" type="button" aria-label="Отменить ход" title="Отменить ход" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 1 1 0 10h-2"/></svg></button></div>
 <div class="acts" id="acts"></div>
 </section>
 <section class="hand-strip" aria-label="Карты">
 <div class="hand-source"><section id="hand" aria-label="Карты на руке"></section><div class="draw-source"><span>Колода</span><button class="card deck" id="deck" aria-label="Взять карту"></button></div></div>
-<div id="chosenSlot" aria-label="Сыгранная карта"><span>Сыграна</span><div id="card"></div></div>
+<div id="chosenSlot" aria-label="Текущая карта"><span>Текущая</span><div id="card"></div></div>
 </section>
 
 </main></div>

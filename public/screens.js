@@ -34,7 +34,7 @@ function show(n){
  if(changed){sections[n].scrollTop=0;updateViewport()}
  if(n==='home')$('homeResume').hidden=!api.localResume?.();
  if(n==='join'){rooms();$('joinError').hidden=true}
- if(n==='profile'){profile();$('profileNick').value=api.nick();$('profileNameStatus').textContent='Будет видно друзьям в новых сетевых партиях.'}
+ if(n==='profile'){profile();$('themeChoice').value=CCTheme.preference();$('profileNick').value=api.nick();$('profileNameStatus').textContent='Будет видно друзьям в новых сетевых партиях.'}
  if(n==='setup')updateForm();
 }
 function updateForm(){
@@ -67,6 +67,7 @@ function init(callbacks){
  $('setupRules').onclick=()=>openRules(null);$('rulesButton').onclick=()=>openRules(last);
  $('rulesClose').onclick=()=>$('rulesDialog').close();
  api.nick();
+ $('themeChoice').value=CCTheme.preference();$('themeChoice').onchange=e=>CCTheme.set(e.target.value);
  $('profileNameForm').onsubmit=e=>{e.preventDefault();$('profileNick').value=api.setNick($('profileNick').value);$('profileNameStatus').textContent='Имя сохранено. Будет видно в новых сетевых партиях.'};
  $('setupForm').addEventListener('change',updateForm);
  $('setupForm').onsubmit=e=>{e.preventDefault();api.start(value('opponent'),value('kind'),config(),api.nick())};

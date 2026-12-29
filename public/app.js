@@ -54,11 +54,11 @@ function bar(el,n){const c=(n===0)===!S.flip?'w':'b',mine=S.phase==='play'&&S.tu
 $(el).innerHTML=`<span class="sw ${c}"></span><b>${esc(w)}${cur()===n&&S.phase!=='over'&&ready()?' ходит'+(w==='Вы'?'е':''):''}</b><div class="cap">${[...S.cap[c]].sort((a,b)=>'QRBNP'.indexOf(a)-'QRBNP'.indexOf(b)).map(t=>mine?had[t]?'':(had[t]=1,`<button type="button" data-t="${t}" class="${dropT===t?'on':''}" aria-label="Вернуть: ${NM[t]}">${pc(t,c)}</button>`):`<span title="Съедена: ${NM[t]}">${pc(t,c)}</span>`).join('')}</div>`;
 $(el).querySelectorAll('button').forEach(x=>x.onclick=()=>{dropT=dropT===x.dataset.t?null:x.dataset.t;sel=null;render()})}
 const mkBtn=(box,t,f,c='')=>{const x=document.createElement('button');x.type='button';x.className='btn '+c;x.textContent=t;x.onclick=f;box.append(x);return x};
-function hand(){const H=$('hand');H.innerHTML='';if(!S.hm||S.phase==='over')return;const n=mode==='two'?cur():bottom(),my=S.phase==='draw'&&!away()&&!busy,cov=covered();
+function hand(){const H=$('hand'),scroll=H.querySelector('.row')?.scrollLeft||0;H.innerHTML='';if(!S.hm||S.phase==='over')return;const n=mode==='two'?cur():bottom(),my=S.phase==='draw'&&!away()&&!busy,cov=covered();
 const p=document.createElement('p');p.textContent=mode==='two'?'Карты: '+who(n):'Ваши карты';const row=document.createElement('div');row.className='row';H.append(p,row);
 if(S.hand[n][0]?.k==='hidden'){p.textContent='Карты';row.innerHTML=S.hand[n].map(()=>BACK).join('');return}
 if(cov){row.innerHTML=S.hand[n].map(()=>BACK).join('');const a=document.createElement('div');a.style.marginTop='14px';mkBtn(a,'Показать карты',()=>{seen=cur();render()},'main');H.append(a);return}
-S.hand[n].forEach((k,i)=>{const ok=!my||E.playable(S,k),x=document.createElement('button');x.type='button';x.className='card '+k.c+(ok?'':' no');x.innerHTML=face(k);x.disabled=!my||!ok;x.setAttribute('aria-label',`Сыграть: ${title(k)} ${COL[k.c]}`);x.onclick=()=>useCard(i);row.append(x)})}
+S.hand[n].forEach((k,i)=>{const ok=!my||E.playable(S,k),x=document.createElement('button');x.type='button';x.className='card '+k.c+(ok?'':' no');x.innerHTML=face(k);x.disabled=!my||!ok;x.setAttribute('aria-label',`Сыграть: ${title(k)} ${COL[k.c]}`);x.onclick=()=>useCard(i);row.append(x)});row.scrollLeft=scroll}
 function banner(){turnIndicator();const N=$('net');N.innerHTML='';let t='',bs=[],link='';
 if(mode==='net'){if(netMsg)t=netMsg;else if(!G)t='Подключаемся к партии…';
 else if(G.me<0){t=G.seats[0].name+' приглашает вас сыграть.';bs=[['Играть',()=>send({t:'take',name:nick()})]]}
@@ -76,12 +76,13 @@ const A=$('acts');A.innerHTML='';
 if(S.phase==='wild'&&!away())for(const [id,label,style] of [['strong','Сильная','r'],['pawns','Две пешки','y'],['own','Своя','g'],['fourth','Резерв','b']]){
 const b=mkBtn(A,label,()=>{paintMode=id;paintSel=[];render()},'paint-'+style);b.disabled=!choices.some(x=>x.mode===id)||pend;b.setAttribute('aria-pressed',String(paintMode===id));b.setAttribute('aria-label',({strong:'Красный: перекрасить сильную фигуру соперника',pawns:'Жёлтый: перекрасить две пешки соперника',own:'Зелёный: отдать свою фигуру',fourth:'Синий: пока недоступен'})[id]);}
 if(S.phase==='play'&&!S.left&&!away())mkBtn(A,'Завершить ход',()=>{if(mode==='net')return send({t:'stop'});push();E.stop(S);done()},'main');
-if(!busy&&S.phase!=='over'&&(mode==='net'?G?.undo&&!away():hist.length))mkBtn(A,'Отменить ход',()=>{if(mode==='net')return send({t:'undo'});gen++;S=JSON.parse(hist.pop());shut=false;if(mode==='two')seen=cur();done()});
+const undo=$('undoTurn'),canUndo=!busy&&S.phase!=='over'&&(mode==='net'?G?.undo&&!away():hist.length);
+undo.disabled=!canUndo;undo.style.visibility=canUndo?'visible':'hidden';undo.onclick=()=>{if(undo.disabled)return;if(mode==='net')return send({t:'undo'});gen++;S=JSON.parse(hist.pop());shut=false;if(mode==='two')seen=cur();done()};
 $('log').innerHTML=S.log.slice(-40).reverse().map(l=>`<li><b>${esc(who(l.who))}, ${l.c==='w'?'белые':'чёрные'}, ${title(l.card).toLowerCase()}:</b> ${esc(l.mv.join(', '))||(l.card.k==='rev'?'стороны поменялись':l.card.k==='num'&&!l.card.n?'пропуск':'…')}</li>`).join('')||'<li>Здесь появится запись партии.</li>';
 const o=$('over');if(S.phase==='over'&&!shut){const q=S.res,mine=q.win!==undefined&&who(q.win)==='Вы';o.hidden=false;
 o.innerHTML=`<h2>${q.why==='mate'?(mine?'Мат, вы победили':'Мат, победа: '+esc(who(q.win))):q.why==='resign'?(mine?'Соперник сдался, вы победили':'Вы сдались'):'Ничья'}</h2><p>${q.why==='mate'?'Мат поставили '+(q.c==='w'?'белые':'чёрные')+'.':q.why==='stale'?'Пат: ходов нет, а шаха тоже нет.':q.why==='quiet'?'60 ходов без взятий, ходов пешкой и возвратов.':''}</p><div class="row"></div>`;
 const R=o.lastChild;mkBtn(R,'Сыграть ещё',()=>mode==='net'?send({t:'again'}):begin(mode,S.kind,S.hm,S.settings));mkBtn(R,'Посмотреть доску',()=>{shut=true;render()})}else o.hidden=true;CCScreens.game(S,mode,mode==='net'?(G?.me??-1):0)}
-function showCard(deal){const slot=$('card');slot.innerHTML=S.card?cardEl(S.card):'';slot.classList.toggle('is-empty',!S.card);slot.setAttribute('aria-label',S.card?'Разыграна: '+title(S.card):'Карта пока не выбрана');if(deal)slot.firstChild?.classList.add('deal')}
+function showCard(deal){const slot=$('card');slot.innerHTML=S.card?cardEl(S.card):'';slot.classList.toggle('is-empty',!S.card);slot.setAttribute('aria-label',S.card?'Текущая карта: '+title(S.card):'Карта пока не выбрана');if(deal)slot.firstChild?.classList.add('deal')}
 // Локальная партия живёт в браузере, сетевая — только на сервере
 function save(){if(mode!=='net')try{localStorage.setItem(KEY,JSON.stringify({S,mode}))}catch{}}
 const push=()=>hist.push(JSON.stringify(S));
@@ -98,7 +99,7 @@ if(t.length>1){const o=$('over');o.hidden=false;o.innerHTML='<h2>Кем стан
 if(t.length){doMove(t[0]);robot();return}
 const p=S.b[i];dropT=null;sel=p&&p.c===S.turn&&i!==sel&&S.left&&E.mayMove(S,p)?i:null;render()}
 // Поворот доски: крутим старую картинку, потом рисуем новую
-async function spin(){turnIndicator();$('deck').disabled=true;$('acts').innerHTML=$('hand').innerHTML='';$('say').textContent='Переворот!';$('sub').textContent='Игроки меняются фигурами.';
+async function spin(){turnIndicator();$('undoTurn').disabled=true;$('undoTurn').style.visibility='hidden';$('deck').disabled=true;$('acts').innerHTML=$('hand').innerHTML='';$('say').textContent='Переворот!';$('sub').textContent='Игроки меняются фигурами.';
 if(calm)return;await wait(350);const o={duration:900,easing:'ease-in-out',fill:'forwards'},an=[bt.animate([{transform:'rotate(0)'},{transform:'rotate(180deg)'}],o)];bt.querySelectorAll('svg').forEach(s=>an.push(s.animate([{transform:'rotate(0)'},{transform:'rotate(-180deg)'}],o)));await wait(930);an.forEach(a=>a.cancel())}
 async function take(i){const old=view();if(S.hm&&!away())push();else hist=[];if(!E.play(S,i)){hist.pop();return}
 if(S.card.k==='rev'||S.phase==='over')hist=[];save();showCard(true);const g=gen;

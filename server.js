@@ -74,7 +74,7 @@ function action(r, seat, m) {
 
 // ---------- HTTP ----------
 const PUB = path.join(__dirname, 'public');
-const FILES = { '/': ['index.html', 'text/html'], '/screens.js':['screens.js','text/javascript'],'/mobile.css':['mobile.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/app-icon-192.png':['app-icon-192.png','image/png'],'/app-icon-512.png':['app-icon-512.png','image/png'],'/engine.js': ['engine.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
+const FILES = { '/': ['index.html', 'text/html'], '/theme-init.js':['theme-init.js','text/javascript'],'/screens.js':['screens.js','text/javascript'],'/mobile.css':['mobile.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/app-icon-192.png':['app-icon-192.png','image/png'],'/app-icon-512.png':['app-icon-512.png','image/png'],'/engine.js': ['engine.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
 const HEAD = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-cache',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; manifest-src 'self'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
