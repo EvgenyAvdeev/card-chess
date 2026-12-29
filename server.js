@@ -16,7 +16,7 @@ fs.mkdirSync(DATA, { recursive: true });
 const file = id => path.join(DATA, id + '.json');
 for (const f of fs.readdirSync(DATA)) {
   if (!f.endsWith('.json')) continue;
-  try { const r = JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')); rooms.set(r.id, { ...r, hist: [], socks: new Set() }); }
+  try { const r = JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')); E.upgrade(r.S,'legacy-'+r.id); rooms.set(r.id, { ...r, hist: [], socks: new Set() }); }
   catch (e) { console.error('Не прочитан файл партии', f, e.message); }
 }
 function flush() {
@@ -34,7 +34,7 @@ function sweep() {
 const touch = r => { r.n++; r.at = Date.now(); dirty.add(r.id); };
 const rid = n => crypto.randomBytes(n).toString('base64url');
 const clean = v => (typeof v === 'string' ? v : '').replace(/[\p{C}]/gu, '').trim().slice(0, 20) || 'Игрок';
-function newGame(kind, hm) { const S = E.start(Object.hasOwn(E.DECKS, kind) ? kind : 'bal', hm !== false); S.flip = crypto.randomInt(2) === 1; return S; }
+function newGame(kind, hm, settings) { const S = E.start(Object.hasOwn(E.DECKS, kind) ? kind : 'bal', hm !== false, settings); S.flip = crypto.randomInt(2) === 1; return S; }
 
 // Колоду не отдаём никому, чужую руку — только числом карт
 function visible(r, seat) {
@@ -52,14 +52,14 @@ function cast(r) {
 function action(r, seat, m) {
   const S = r.S, full = r.seats[1];
   if (!full) return 'Соперник ещё не вошёл.';
-  if (m.t === 'again') { if (S.phase !== 'over') return 'Партия ещё идёт.'; r.S = newGame(S.kind, S.hm); r.hist = []; return; }
+  if (m.t === 'again') { if (S.phase !== 'over') return 'Партия ещё идёт.'; r.S = newGame(S.kind, S.hm, S.settings); r.hist = []; return; }
   if (S.phase === 'over') return 'Партия окончена.';
   if (m.t === 'resign') { S.phase = 'over'; S.res = { win: 1 - seat, c: E.owner(S, 'w') === 1 - seat ? 'w' : 'b', why: 'resign' }; r.hist = []; return; }
   if (E.owner(S, S.turn) !== seat) return 'Сейчас ход соперника.';
   if (m.t === 'undo') { if (!r.hist.length) return 'Отменять нечего.'; r.S = JSON.parse(r.hist.pop()); return; }
   const before = JSON.stringify(S), turn = S.turn, bad = 'Так пойти нельзя.';
   if (m.t === 'play') { if (S.phase !== 'draw' || S.hm && !Number.isInteger(m.i) || !E.play(S, m.i)) return 'Эту карту сейчас сыграть нельзя.'; }
-  else if (m.t === 'wild') { if (S.phase !== 'wild' || ![1, 2, 3, 4].includes(m.n2)) return bad; E.wild(S, m.n2); }
+  else if (m.t === 'wild') { if (!E.paint(S, m.mode, m.sq)) return bad; }
   else if (m.t === 'stop') { if (S.phase !== 'play' || S.left) return 'Сначала сделайте все ходы.'; E.stop(S); }
   else if (m.t === 'move') {
     const x = S.phase === 'play' && S.left && E.moves(S).find(q => q.from === m.from && q.to === m.to && q.pro === m.pro);
@@ -74,10 +74,10 @@ function action(r, seat, m) {
 
 // ---------- HTTP ----------
 const PUB = path.join(__dirname, 'public');
-const FILES = { '/': ['index.html', 'text/html'], '/engine.js': ['engine.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
+const FILES = { '/': ['index.html', 'text/html'], '/screens.js':['screens.js','text/javascript'],'/mobile.css':['mobile.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/app-icon-192.png':['app-icon-192.png','image/png'],'/app-icon-512.png':['app-icon-512.png','image/png'],'/engine.js': ['engine.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
 const HEAD = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-cache',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; manifest-src 'self'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 const server = http.createServer((q, a) => {
   const p = q.url.split('?')[0];
@@ -104,8 +104,9 @@ wss.on('connection', ws => {
 function sit(ws, r, seat) { if (ws.room && ws.room !== r) { ws.room.socks.delete(ws); cast(ws.room); } ws.room = r; ws.seat = seat; r.socks.add(ws); }
 function handle(ws, m) {
   if (m.t === 'create') {
+    if (!E.config(m.settings===undefined?{}:m.settings,m.hm!==false)) return tell(ws,{t:'error',fatal:true,text:'Недопустимые настройки партии.'});
     if (rooms.size >= MAX_ROOMS || ++ws.made > 10) return tell(ws, { t: 'error', fatal: true, text: 'Сейчас слишком много партий. Попробуйте позже.' });
-    const r = { id: rid(8), seats: [{ name: clean(m.name), token: rid(24) }, null], S: newGame(m.kind, m.hm), n: 0, at: 0, hist: [], socks: new Set() };
+    const r = { id: rid(8), seats: [{ name: clean(m.name), token: rid(24) }, null], S: newGame(m.kind, m.hm, m.settings), n: 0, at: 0, hist: [], socks: new Set() };
     rooms.set(r.id, r); touch(r); sit(ws, r, 0); tell(ws, { t: 'seat', room: r.id, token: r.seats[0].token }); return cast(r);
   }
   if (m.t === 'join') {

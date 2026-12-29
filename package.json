@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/run.js"
+    "test": "node --test test/settings.cjs && node test/room-settings.cjs && node test/run.js",
+    "test:mobile": "node test/ui-mobile.cjs"
   },
   "engines": {
     "node": ">=20"

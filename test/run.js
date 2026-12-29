@@ -22,7 +22,7 @@ class Player {
 function serve(dir) { return new Promise(r => { const p = spawn(process.execPath, [path.join(__dirname, '../server.js')], { env: { ...process.env, PORT: 0, DATA_DIR: dir, RATE: 5000 }, stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', d => { const m = String(d).match(/localhost:(\d+)/); if (m) r({ p, port: +m[1] }); }); }); }
 const next = (S, smart) => {
   if (S.phase === 'draw') { if (!S.hm) return { t: 'play' }; const h = S.hand[E.owner(S, S.turn)], ok = h.map((k, i) => i).filter(i => E.playable(S, h[i])); return { t: 'play', i: rnd(ok) }; }
-  if (S.phase === 'wild') return { t: 'wild', n2: 1 + (Math.random() * 4 | 0) };
+  if (S.phase === 'wild') { const x = rnd(E.paints(S)); return { t: 'wild', mode: x.mode, sq: x.sq }; }
   if (smart) { const x = E.best(S); return !x ? { t: 'stop' } : x.drop ? { t: 'drop', p: x.drop, to: x.to } : { t: 'move', from: x.from, to: x.to, pro: x.pro }; }
   const m = S.left ? E.moves(S) : [], d = S.drops ? E.drops(S) : [];
   if (d.length && (!m.length || Math.random() < .5)) { const x = rnd(d); return { t: 'drop', p: x.drop, to: x.to }; }

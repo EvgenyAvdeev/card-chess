@@ -3,7 +3,13 @@
 <title>Карточные шахматы</title>
 <meta name="description" content="Шахматы, где ходом управляют карты. Против бота, вдвоём за одним экраном или с другом по ссылке.">
 <link rel="icon" href="/icon.svg">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon-192.png">
+<meta name="theme-color" content="#f3e6cd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="/mobile.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--ink:light-dark(#1d1626,#fff4e0);--g:light-dark(#f3e6cd,#2b2233);--panel:light-dark(#fffaf0,#1c1523);--sub:light-dark(#574c62,#cbbfd3);
@@ -20,7 +26,7 @@ button{font:500 16px Rubik,system-ui,sans-serif;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 .wrap{max-width:1120px;margin:auto;padding-inline:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style></head><body data-screen="home">
 
 <style>
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}
@@ -77,8 +83,50 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 @media(max-width:900px){.game #hand .card{width:70px}.game #hand .card .pips{width:54px}.game #hand .card .pips svg{width:11px;height:14px}.game .card{width:104px}.game{grid-template-columns:minmax(0,1fr) 240px;gap:16px 22px}}
 @media(max-width:680px){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.table{grid-row:auto}#new{white-space:nowrap;padding-inline:12px}.side{padding-top:0;order:-1;gap:10px}.cards{gap:14px}.game .card{width:78px;border-width:5px;border-radius:11px}.card strong{font-size:36px}.card.w strong{font-size:27px;padding:3px 6px}.card .pips{width:56px}.card .pips svg{width:10px;height:12px}.card>svg{width:44px;height:44px}.deck svg{width:52px;height:52px}.side{grid-template-columns:auto minmax(0,1fr);align-items:center}.acts{grid-column:1/-1}.side .acts{min-height:44px}#say{font-size:16px}#sub{font-size:14px;line-height:1.35}.side .txt{min-height:112px;align-content:center;display:grid}header{padding-block:10px}}
 </style>
-<div class="wrap">
-<header><h1>Карточные шахматы</h1><button class="btn" id="new">Новая партия</button></header>
+<main class="shell screen home-screen" id="homeScreen" aria-labelledby="homeTitle">
+  <header class="brand"><img src="/icon.svg" width="38" height="38" alt=""><span>Карточные шахматы</span></header>
+  <div class="home-hero">
+    <div class="hero-art" aria-hidden="true"><div class="hero-card hero-r">3</div><div class="hero-card hero-g">+2</div><div class="hero-card hero-y"><img src="/icon.svg" alt=""></div></div>
+    <h1 id="homeTitle" tabindex="-1">Шахматы<br>с характером</h1>
+    <p>Обычные фигуры. Необычные ходы.</p>
+  </div>
+  <div class="home-actions">
+    <button class="nav-tile primary" id="homeCreate" aria-label="Создать игру"><span class="tile-icon">＋</span><span><b>Создать игру</b><small>С другом или ботом</small></span><span class="arr">›</span></button>
+    <button class="nav-tile" id="homeJoin" aria-label="Присоединиться"><span class="tile-icon">↗</span><span><b>Присоединиться</b><small>По коду или ссылке</small></span><span class="arr">›</span></button>
+    <button class="nav-tile" id="homeProfile" aria-label="Профиль"><span class="tile-icon">◎</span><span><b>Профиль</b><small>Ваши партии и статистика</small></span><span class="arr">›</span></button>
+  </div>
+  <button class="quiet-link" id="homeResume" hidden>Продолжить локальную игру ›</button>
+  <div class="home-foot">Играй без регистрации · Сеть и локальная игра</div>
+</main>
+<main class="shell screen" id="setupScreen" hidden aria-labelledby="setupTitle">
+  <header class="screen-head"><button class="btn icon-btn" data-home aria-label="На главную">‹</button><h1 id="setupTitle" tabindex="-1">Новая игра</h1><button class="plain-btn" id="setupRules">Правила</button></header>
+  <form id="setupForm" class="settings-form">
+    <div class="settings-list">
+      <fieldset class="setting"><legend>Соперник</legend><div class="segments"><label><input type="radio" name="opponent" value="bot" checked><span>Бот</span></label><label><input type="radio" name="opponent" value="net"><span>Друг</span></label><label><input type="radio" name="opponent" value="two"><span>Вдвоём</span></label></div></fieldset>
+      <div class="setting detail-setting" id="botDifficulty"><label for="difficulty">Сложность</label><select id="difficulty"><option value="easy">Лёгкая</option><option value="normal" selected>Обычная</option></select></div>
+      <div class="setting detail-setting" id="friendName" hidden><label for="setupNick">Ваше имя</label><input type="text" id="setupNick" maxlength="20" autocomplete="nickname" placeholder="Игрок"></div>
+      <fieldset class="setting"><legend>Карты на руке</legend><div class="segments two-seg"><label><input type="radio" name="handMode" value="random"><span>С верха колоды</span></label><label><input type="radio" name="handMode" value="hand" checked><span>Выбор из руки</span></label></div><div class="detail-setting" id="handCountRow"><label for="handCount">Количество</label><select id="handCount" aria-label="Количество карт на руке"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div></fieldset>
+      <fieldset class="setting"><legend>Колода</legend><div class="segments"><label><input type="radio" name="kind" value="bal" checked><span>Обычная</span></label><label><input type="radio" name="kind" value="wildest"><span>Бурная</span></label><label><input type="radio" name="kind" value="full"><span>Полная</span></label></div><p class="setting-hint" id="deckHint">Числа 1–4 · 4 переворота</p></fieldset>
+      <div class="setting detail-setting"><label for="maxPerPiece">Ходов одной фигурой</label><select id="maxPerPiece" aria-label="Максимальное число ходов одной фигурой"><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+      <div class="setting detail-setting"><label for="reverse">Переворот сторон</label><select id="reverse"><option value="always" selected>Разрешён</option><option value="safe">Без шаха</option><option value="off">Запрещён</option></select></div>
+    </div>
+    <button type="submit" class="btn main start-game" aria-label="Начать игру">Начать игру <span>›</span></button>
+  </form>
+</main>
+<main class="shell screen" id="joinScreen" hidden aria-labelledby="joinTitle">
+  <header class="screen-head"><button class="btn icon-btn" data-home aria-label="На главную">‹</button><h1 id="joinTitle" tabindex="-1">Присоединиться</h1></header>
+  <section class="content-panel"><h2>Игра с другом</h2><p class="hint">Вставьте приглашение или код комнаты.</p>
+    <form id="joinForm"><label for="joinCode">Код или ссылка</label><input id="joinCode" type="text" placeholder="https://…/g/…" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="joinError" role="alert" hidden></p><button class="btn main">Войти в игру</button></form>
+  </section>
+  <section class="content-panel" id="recentRooms" hidden><h2>Недавние партии</h2><ul id="rooms"></ul></section>
+</main>
+<main class="shell screen profile-screen" id="profileScreen" hidden aria-labelledby="profileTitle">
+  <header class="screen-head"><button class="btn icon-btn" data-home aria-label="На главную">‹</button><h1 id="profileTitle" tabindex="-1">Профиль</h1></header>
+  <section class="content-panel"><h2>Ваши результаты</h2><p class="hint">Хранятся на этом устройстве. Аккаунт не нужен.</p><div class="stat-grid" id="profileStats"></div></section>
+  <section class="content-panel"><h2>История партий</h2><ol id="profileHistory" class="profile-history"></ol></section>
+</main>
+<div class="wrap screen game-screen" id="gameScreen" hidden>
+<header class="game-head"><button class="btn icon-btn" id="gameHome" aria-label="На главную">‹</button><h1>Карточные шахматы</h1><button class="plain-btn" id="rulesButton">Правила</button><button class="btn" id="new">Новая</button></header>
 <div id="net" role="status" hidden></div>
 <main class="game">
 <section class="table" aria-label="Доска">
@@ -92,7 +140,7 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 <div class="acts" id="acts"></div>
 </section>
 <section id="hand" aria-label="Карты на руке"></section>
-<ol id="log" aria-label="Запись партии"></ol>
+
 </main></div>
 
 <style>
@@ -109,23 +157,17 @@ input[type=text]{font:16px Rubik,system-ui,sans-serif;min-height:44px;padding:8p
 dialog form{display:grid;gap:18px}.hint{font-size:14px;color:var(--sub)}fieldset{border:0;padding:0;margin:0;display:grid;gap:4px}legend{font-weight:700;padding:0;margin-bottom:6px}
 label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=radio]{width:20px;height:20px;accent-color:#2456d6;flex:none}
 </style>
-<section class="rules"><div class="wrap">
-<h2>Как играть</h2>
+<dialog class="rules-dialog" id="rulesDialog" aria-labelledby="ruleTitle"><header><h2 id="ruleTitle">Как играть</h2><button class="btn icon-btn" id="rulesClose" aria-label="Закрыть правила">×</button></header>
+<section class="rules"><div class="wrap"><div class="rule-summary" id="ruleSummary"></div>
 <p class="lead">Фигуры ходят по обычным шахматным правилам, цель та же: поставить мат. Но в начале каждого хода игрок открывает карту, и она решает, что он сделает.</p>
 <div class="rl" id="rl"></div>
 <div class="fine">
-<div><h3>Три карты на руке</h3><p>В свой ход сыграйте одну из них. К началу следующего хода рука снова пополнится до трёх.</p></div>
+<div><h3>Карты на руке</h3><p>В свой ход сыграйте одну карту. К началу следующего хода рука пополняется до заданного количества или карта берётся прямо с верха колоды.</p></div>
 <div><h3>Шах обрывает серию</h3><p>Объявили шах — ход сразу переходит сопернику, даже если остались несделанные ходы. Он уходит из-под шаха первым же ходом.</p></div>
-<div><h3>Мат можно перевернуть</h3><p>Если ходов нет, спасает карта: переворот отдаст безнадёжную позицию сопернику, а +2 или +4 могут закрыть короля вернувшейся фигурой. Нет такой карты — это мат, а без шаха — пат, то есть ничья.</p></div>
+<div><h3>Спасение от мата</h3><p>Специальные карты могут открыть альтернативные действия, если это разрешают текущие настройки. Если легальных действий нет, партия заканчивается матом или патом.</p></div>
 <div><h3>Затянулось</h3><p>Ничья после 60 ходов подряд без взятий, ходов пешкой и возвратов.</p></div>
-</div></div></section>
-<dialog id="dlg" aria-labelledby="dt"><form method="dialog"><h2 id="dt">Новая партия</h2>
-<fieldset id="fr" hidden><legend>Ваши партии по сети</legend><ul id="rooms"></ul></fieldset>
-<fieldset><legend>Соперник</legend><label><input type="radio" name="m" id="m-bot" value="bot">Бот</label><label><input type="radio" name="m" id="m-two" value="two">Два игрока за одним экраном</label><label><input type="radio" name="m" id="m-net" value="net">Друг по ссылке</label><label id="nml" class="nm" hidden>Ваше имя<input type="text" id="nick" maxlength="20" autocomplete="nickname" placeholder="Игрок"></label></fieldset>
-<fieldset><legend>Карты</legend><label><input type="radio" name="h" id="h-1" value="1">Три на руке, выбираете сами</label><label><input type="radio" name="h" id="h-0" value="0">Случайная с верха колоды</label></fieldset>
-<fieldset><legend>Колода</legend><label><input type="radio" name="x" id="x-bal" value="bal">Обычная: числа 1–4, 4 переворота</label><label><input type="radio" name="x" id="x-wildest" value="wildest">Бурная: числа 1–4, 8 переворотов</label><label><input type="radio" name="x" id="x-full" value="full">Полная: числа 0–9, 108 карт</label></fieldset>
-<div class="acts"><button class="btn main" value="go">Начать</button><button class="btn" value="no">Отмена</button></div></form></dialog>
-
+</div><section class="rule-log"><h3>Запись партии</h3><ol id="log" aria-label="Запись партии"></ol></section></div></section></dialog>
+<script src="/screens.js"></script>
 <script src="/engine.js"></script>
 <script src="/app.js"></script>
 </body></html>
