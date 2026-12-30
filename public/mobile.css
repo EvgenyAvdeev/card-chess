@@ -284,10 +284,11 @@ html[data-ios-standalone] .screen{height:calc(var(--app-height,100dvh) - var(--i
 html[data-ios-standalone] .rules-dialog{inset-block-start:var(--ios-top);max-height:min(720px,calc(var(--app-height,100dvh) - var(--ios-top) - max(10px,env(safe-area-inset-bottom,0px))));overscroll-behavior:contain}
 
 /* Header is part of the shell, never part of the scrolling profile.
-   Min-height 0 is essential: a tall auth form must scroll inside this flex item. */
-#profileScreen{overflow:hidden}
+   Min-height 0 is essential: a tall auth form must scroll inside this flex item.
+   Bottom safe-area padding belongs to the scroll content, not the clipping shell. */
+#profileScreen{overflow:hidden;padding-bottom:0}
 #profileScreen>.screen-head{flex:0 0 auto}
-.profile-body{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:inherit;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-block:10px;margin-inline:-3px;padding-inline:3px}
+.profile-body{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:inherit;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-block:10px;margin-inline:-3px;padding-inline:3px;padding-bottom:max(14px,env(safe-area-inset-bottom,0px));scroll-padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
 .profile-body>.content-panel{flex:0 0 auto}
 #profileBody input{font-size:16px}
 /* iOS may pan the visual viewport as it opens the keyboard. An ordinary
@@ -295,8 +296,9 @@ html[data-ios-standalone] .rules-dialog{inset-block-start:var(--ios-top);max-hei
    When panned, place the profile itself inside the actual visible rectangle. */
 html[data-profile-keyboard] #profileScreen{
  position:absolute;inset:auto;top:var(--profile-keyboard-top);left:50%;transform:translateX(-50%);margin:0;
- height:var(--profile-keyboard-height);max-height:var(--profile-keyboard-height);padding-top:8px;padding-bottom:8px
+ height:var(--profile-keyboard-height);max-height:var(--profile-keyboard-height);padding-top:8px;padding-bottom:0
 }
+html[data-profile-keyboard] .profile-body{padding-bottom:8px;scroll-padding-bottom:8px}
 
 /* Align the first title line, not merely the header rectangles. The
    welcome content remains vertically balanced in the space below the brand. */
