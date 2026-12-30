@@ -43,7 +43,9 @@ function joinCode(v){v=v.trim();if(/^[\w-]{6,20}$/.test(v))return v;
 // Safari and other mobile browsers shrink only the visual viewport for the keyboard.
 // Let the open screen itself scroll; never move the document or compensate when zoomed.
 function updateViewport(){const vv=window.visualViewport;
- if(vv&&Math.abs(vv.scale-1)<.01)document.documentElement.style.setProperty('--app-height',Math.floor(vv.height)+'px');
+ // Use the browser's dynamic viewport directly for ordinary window resizes.
+ // Only override it when a keyboard or other overlay shortens the visual viewport.
+ if(vv&&Math.abs(vv.scale-1)<.01&&vv.height<window.innerHeight-1)document.documentElement.style.setProperty('--app-height',Math.floor(vv.height)+'px');
  else document.documentElement.style.removeProperty('--app-height')}
 function init(callbacks){
  updateViewport();window.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('resize',updateViewport,{passive:true});
