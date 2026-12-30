@@ -121,6 +121,7 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 </main>
 <main class="shell screen profile-screen" id="profileScreen" hidden aria-labelledby="profileTitle">
   <header class="screen-head"><button class="btn icon-btn" data-home aria-label="На главную">‹</button><h1 id="profileTitle" tabindex="-1">Профиль</h1></header>
+  <div id="profileBody" class="profile-body">
   <section class="content-panel account-panel" aria-label="Аккаунт">
     <div><h2 id="accountLabel">Гостевой профиль</h2><p id="accountHint" class="hint">Играйте без регистрации или войдите для синхронизации.</p></div>
     <div class="account-actions"><button class="btn main" type="button" id="showRegister">Создать аккаунт</button><button class="btn" type="button" id="showLogin">Войти</button><button class="btn" type="button" id="logoutAccount" hidden>Выйти</button><button class="btn" type="button" id="showImport" hidden>Перенести с устройства</button></div>
@@ -132,6 +133,7 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
   <section class="content-panel profile-appearance"><div class="detail-setting"><label for="themeChoice">Оформление</label><select id="themeChoice"><option value="system">Как в системе</option><option value="light">Светлое</option><option value="dark">Тёмное</option></select></div></section>
   <section class="content-panel"><h2>Ваши результаты</h2><p class="hint" id="statsHint"></p><div class="stat-grid" id="profileStats"></div><div id="rates"></div></section>
   <section class="content-panel"><h2>История партий</h2><ol id="profileHistory" class="profile-history"></ol><button class="btn" id="moreMatches" hidden>Ещё партии</button></section>
+  </div>
 </main>
 <div class="wrap screen game-screen" id="gameScreen" hidden>
 <header class="game-head"><button class="btn icon-btn" id="gameHome" aria-label="На главную">‹</button><h1>Карточные шахматы</h1><button class="plain-btn" id="rulesButton">Правила</button><button class="btn" id="new">Новая</button></header>

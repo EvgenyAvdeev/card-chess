@@ -16,7 +16,7 @@ window.CCAccount=(()=>{
   $('transferHint').textContent='Локальных партий: '+local+'. После подтверждения они появятся в личной истории с пометкой «С устройства».';
   $('statsHint').textContent=user?'Личная статистика аккаунта. Ничья входит в число сыгранных партий.':'Только на этом устройстве. Ничья входит в число сыгранных партий.';
  }
- function form(k){kind=k;$('authForm').hidden=!k;$('authPass').value='';$('authPass').autocomplete=k==='register'?'new-password':'current-password';$('authSubmit').textContent=k==='register'?'Зарегистрироваться':'Войти';$('authHint').textContent=k==='register'?'Логин: 3–30 латинских букв, цифр или _. Пароль: от 10 символов.':'';msg('');controls();if(k)$('authLogin').focus()}
+ function form(k){kind=k;$('authForm').hidden=!k;$('authPass').value='';$('authPass').autocomplete=k==='register'?'new-password':'current-password';$('authSubmit').textContent=k==='register'?'Зарегистрироваться':'Войти';$('authHint').textContent=k==='register'?'Логин: 3–30 латинских букв, цифр или _. Пароль: от 10 символов.':'';msg('');controls();if(k)$('authLogin').focus({preventScroll:true})}
  function localResult(id,x){const cache=read();if(Object.hasOwn(cache,id))return;cache[id]=x;try{localStorage.setItem(KEY,JSON.stringify(cache))}catch{msg('Память устройства заполнена: партия не сохранена.')}}
  const pct=v=>v==null?'—':new Intl.NumberFormat('ru',{maximumFractionDigits:1}).format(v)+'%';
  function rate(label,z){

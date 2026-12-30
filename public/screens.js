@@ -19,7 +19,7 @@ function show(n){
  for(const[k,el]of Object.entries(sections))el.hidden=k!==n;
  document.body.dataset.screen=n;
  if(n!=='game')document.body.dataset.turn='neutral';
- if(changed){sections[n].scrollTop=0;updateViewport()}
+ if(changed){sections[n].scrollTop=0;if(n==='profile')$('profileBody').scrollTop=0;updateViewport()}
  if(n==='home')$('homeResume').hidden=!api.localResume?.();
  if(n==='join'){rooms();$('joinError').hidden=true}
  if(n==='profile'){profile();$('themeChoice').value=CCTheme.preference();$('profileNick').value=api.nick();$('profileNameStatus').textContent='Будет видно друзьям в новых сетевых партиях.'}
@@ -40,15 +40,38 @@ function rules(s){const c=s?.settings||s?.config||config();
 function openRules(s){rules(s);$('rulesDialog').showModal()}
 function joinCode(v){v=v.trim();if(/^[\w-]{6,20}$/.test(v))return v;
  try{const u=new URL(v,location.origin);return u.pathname.match(/^\/g\/([\w-]{6,20})\/?$/)?.[1]||null}catch{return null}}
-// Safari and other mobile browsers shrink only the visual viewport for the keyboard.
-// Let the open screen itself scroll; never move the document or compensate when zoomed.
-function updateViewport(){const vv=window.visualViewport;
- // Use the browser's dynamic viewport directly for ordinary window resizes.
- // Only override it when a keyboard or other overlay shortens the visual viewport.
- if(vv&&Math.abs(vv.scale-1)<.01&&vv.height<window.innerHeight-1)document.documentElement.style.setProperty('--app-height',Math.floor(vv.height)+'px');
- else document.documentElement.style.removeProperty('--app-height')}
+// Keep ordinary CSS dynamic heights and only adjust for a visual overlay.
+// A focused profile input should scroll within the inner list, not the document.
+let viewportFrame=0;
+function revealProfileInput(){
+ if(active!=='profile')return;
+ const el=document.activeElement,body=$('profileBody');
+ if(!el||!body?.contains(el)||!el.matches('input:not([type=hidden]),textarea'))return;
+ const view=body.getBoundingClientRect(),r=el.getBoundingClientRect(),pad=10;
+ if(r.bottom>view.bottom-pad)body.scrollTop+=r.bottom-view.bottom+pad;
+ if(r.top<view.top+pad)body.scrollTop-=view.top+pad-r.top;
+}
+function updateViewport(){
+ const vv=window.visualViewport,root=document.documentElement;
+ const overlay=!!vv&&Math.abs(vv.scale-1)<.01&&vv.height<window.innerHeight-1;
+ if(overlay)root.style.setProperty('--app-height',Math.floor(vv.height)+'px');
+ else root.style.removeProperty('--app-height');
+ // Only profile has the keyboard-panning correction; game and setup keep their
+ // existing dynamic viewport logic. Absolute page coordinates include Safari's
+ // non-zero visualViewport offsetTop and any automatic document pan.
+ if(overlay&&active==='profile'){
+  const pageTop=Number.isFinite(vv.pageTop)?vv.pageTop:(window.scrollY||0)+(vv.offsetTop||0);
+  root.dataset.profileKeyboard='1';
+  root.style.setProperty('--profile-keyboard-top',Math.round(pageTop)+'px');
+  root.style.setProperty('--profile-keyboard-height',Math.floor(vv.height)+'px');
+ }else{
+  delete root.dataset.profileKeyboard;root.style.removeProperty('--profile-keyboard-top');root.style.removeProperty('--profile-keyboard-height');
+ }
+ cancelAnimationFrame(viewportFrame);viewportFrame=requestAnimationFrame(revealProfileInput);
+}
+
 function init(callbacks){
- updateViewport();window.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('resize',updateViewport,{passive:true});
+ updateViewport();window.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('scroll',updateViewport,{passive:true});$('profileBody').addEventListener('focusin',updateViewport);$('profileBody').addEventListener('focusout',updateViewport);
 
  api=callbacks;CCAccount.init(api);
  $('homeCreate').onclick=()=>show('setup');$('homeJoin').onclick=()=>show('join');$('homeProfile').onclick=()=>show('profile');$('homeResume').onclick=()=>api.resume();
