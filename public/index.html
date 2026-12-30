@@ -121,10 +121,17 @@ button.deck{background:#1d1626;padding:0;cursor:pointer;transition:transform .15
 </main>
 <main class="shell screen profile-screen" id="profileScreen" hidden aria-labelledby="profileTitle">
   <header class="screen-head"><button class="btn icon-btn" data-home aria-label="На главную">‹</button><h1 id="profileTitle" tabindex="-1">Профиль</h1></header>
+  <section class="content-panel account-panel" aria-label="Аккаунт">
+    <div><h2 id="accountLabel">Гостевой профиль</h2><p id="accountHint" class="hint">Играйте без регистрации или войдите для синхронизации.</p></div>
+    <div class="account-actions"><button class="btn main" type="button" id="showRegister">Создать аккаунт</button><button class="btn" type="button" id="showLogin">Войти</button><button class="btn" type="button" id="logoutAccount" hidden>Выйти</button><button class="btn" type="button" id="showImport" hidden>Перенести с устройства</button></div>
+    <form id="authForm" hidden><label>Логин<input type="text" id="authLogin" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required></label><label>Пароль<input type="password" id="authPass" autocomplete="current-password" maxlength="256" required></label><p class="hint" id="authHint"></p><div class="account-actions"><button class="btn main" type="submit" id="authSubmit">Войти</button><button class="btn" type="button" id="authCancel">Отмена</button></div></form>
+    <div id="transferBox" hidden><h3>Перенести партии в аккаунт?</h3><p class="hint" id="transferHint"></p><div class="account-actions"><button class="btn main" id="transferYes" type="button">Перенести</button><button class="btn" id="transferNo" type="button">Оставить на устройстве</button></div></div>
+    <p class="hint" role="status" id="accountStatus"></p>
+  </section>
   <section class="content-panel profile-identity"><h2>Ваше имя</h2><form id="profileNameForm"><label for="profileNick" class="sr-only">Имя игрока</label><input type="text" id="profileNick" maxlength="20" autocomplete="nickname" aria-label="Имя игрока" required><button type="submit" class="btn" id="profileSaveName">Сохранить</button></form><p class="hint" id="profileNameStatus" aria-live="polite">Будет видно друзьям в новых сетевых партиях.</p></section>
   <section class="content-panel profile-appearance"><div class="detail-setting"><label for="themeChoice">Оформление</label><select id="themeChoice"><option value="system">Как в системе</option><option value="light">Светлое</option><option value="dark">Тёмное</option></select></div></section>
-  <section class="content-panel"><h2>Ваши результаты</h2><p class="hint">Хранятся на этом устройстве. Аккаунт не нужен.</p><div class="stat-grid" id="profileStats"></div></section>
-  <section class="content-panel"><h2>История партий</h2><ol id="profileHistory" class="profile-history"></ol></section>
+  <section class="content-panel"><h2>Ваши результаты</h2><p class="hint" id="statsHint"></p><div class="stat-grid" id="profileStats"></div><div id="rates"></div></section>
+  <section class="content-panel"><h2>История партий</h2><ol id="profileHistory" class="profile-history"></ol><button class="btn" id="moreMatches" hidden>Ещё партии</button></section>
 </main>
 <div class="wrap screen game-screen" id="gameScreen" hidden>
 <header class="game-head"><button class="btn icon-btn" id="gameHome" aria-label="На главную">‹</button><h1>Карточные шахматы</h1><button class="plain-btn" id="rulesButton">Правила</button><button class="btn" id="new">Новая</button></header>
@@ -170,6 +177,8 @@ label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=radio]
 <div><h3>Спасение от мата</h3><p>Специальные карты могут открыть альтернативные действия, если это разрешают текущие настройки. Если легальных действий нет, партия заканчивается матом или патом.</p></div>
 <div><h3>Затянулось</h3><p>Ничья после 60 ходов подряд без взятий, ходов пешкой и возвратов.</p></div>
 </div><section class="rule-log"><h3>Запись партии</h3><ol id="log" aria-label="Запись партии"></ol></section></div></section></dialog>
+<script src="/match-stats.js"></script>
+<script src="/accounts-ui.js"></script>
 <script src="/screens.js"></script>
 <script src="/engine.js"></script>
 <script src="/app.js"></script>

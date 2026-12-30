@@ -55,7 +55,7 @@ body:not([data-screen="game"]){--g:light-dark(#f3e6cd,#2b2233)}
   .game-screen #net{padding:5px 8px;margin-bottom:4px;gap:4px;border-radius:9px}.game-screen #net p{font-size:11px;line-height:1.2;flex:1 1 130px}.game-screen #net .acts{gap:4px}.game-screen #net .btn{min-height:30px;font-size:11px;padding:3px 6px}
   .game-screen #net input{height:34px;min-height:34px;font-size:13px}
   .game-screen .game{grid-template-columns:1fr!important;grid-template-rows:auto auto auto;gap:4px!important;padding-bottom:0!important}
-  .game-screen .table{width:min(100%,max(238px,calc(100dvh - 278px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));justify-self:center;grid-row:auto}
+  .game-screen .table{width:min(100%,max(238px,calc(100dvh - 278px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))));justify-self:center;grid-row:auto}
   .game-screen .bw{border-width:3px;border-radius:9px}.game-screen .pl{min-height:23px;padding:1px 2px;gap:4px;font-size:11px}.game-screen .pl .sw{width:13px;height:13px}.game-screen .cap{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-end;scrollbar-width:none}.game-screen .cap button,.game-screen .cap span{height:22px;width:22px;flex:none;margin-left:-4px}.game-screen .cap button{width:32px;height:32px;margin-left:2px}
   .game-screen .side{order:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px!important;align-content:center}
   .game-screen .cards{gap:4px;padding:4px 3px}.game-screen .cards .card{width:44px!important;border-width:3px;border-radius:6px;box-shadow:0 0 0 1.5px #1d1626!important;gap:2px}.game-screen .cards .card strong{font-size:23px!important}.game-screen .cards .card.w strong{font-size:15px!important;padding:2px 3px}.game-screen .cards .card .pips{width:35px}.game-screen .cards .card .pips svg{width:6px;height:8px}.game-screen .cards .card>svg{width:28px;height:28px}
@@ -72,10 +72,10 @@ body:not([data-screen="game"]){--g:light-dark(#f3e6cd,#2b2233)}
 #acts .paint-b:disabled{opacity:.42}
 #acts .paint-r:disabled,#acts .paint-y:disabled,#acts .paint-g:disabled{opacity:.45}
 @media(max-width:680px) and (max-height:759px){
- .game-screen .table{width:min(100%,max(238px,calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(100dvh - 340px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(100dvh - 338px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(100dvh - 370px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen .table{width:min(100%,max(238px,calc(100dvh - 300px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(100dvh - 340px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(100dvh - 338px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(100dvh - 370px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
 }
 /* Pass-the-device privacy control shares the hand's heading instead of adding a
    second full-width row. Keep its 44px tap target on smaller phone screens. */
@@ -87,12 +87,12 @@ body:not([data-screen="game"]){--g:light-dark(#f3e6cd,#2b2233)}
   #hand:has(>.row+div)>.row+div button{font-size:13px;min-height:44px;padding:4px 10px}
 }
 @media(max-width:680px) and (max-height:759px){
-  .game-screen:has(#hand>.row+div) .table{width:min(100%,max(238px,calc(100dvh - 321px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+  .game-screen:has(#hand>.row+div) .table{width:min(100%,max(238px,calc(100dvh - 321px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
 }
 @media(max-width:680px) and (max-height:759px){
   /* Room invitation/acceptance has an extra text field and action row.
      Give that waiting panel room; return to a larger board when seated. */
-  .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(100dvh - 409px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+  .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(100dvh - 409px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
 }
 /* A stable app viewport: no page scroll or rubber band on fitting screens.
    Allow interior scrolling for small keyboards, larger text, and long histories. */
@@ -150,11 +150,11 @@ body[data-screen=game][data-turn=mine] #board button.d:not(.sel):not(.chk):not(.
 }
 @media(max-width:680px) and (min-height:760px){.game-screen .hand-strip{--playing-card:61px}}
 @media(max-width:680px) and (max-height:759px){
- .game-screen .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 235px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 277px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen:has(#hand>.row+div) .table,.game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 315px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(var(--app-height,100dvh) - 356px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 235px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 277px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#hand>.row+div) .table,.game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 280px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 315px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(var(--app-height,100dvh) - 356px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
 }
 button{touch-action:manipulation}
 .game-screen #board button{touch-action:manipulation}
@@ -210,11 +210,11 @@ body[data-screen=game][data-turn=mine] .game-screen{
 }
 @media(max-width:680px) and (min-height:760px){.game-screen .hand-strip{--playing-card:61px}}
 @media(max-width:680px) and (max-height:759px){
- .game-screen .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 281px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 323px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen:has(#hand>.row+div) .table,.game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 320px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 355px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
- .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(var(--app-height,100dvh) - 398px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ .game-screen .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 281px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"] .table{width:min(100%,max(238px,calc(var(--app-height,100dvh) - 323px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#hand>.row+div) .table,.game-screen[data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 320px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen[data-mode="net"][data-phase="wild"] .table{width:min(100%,max(230px,calc(var(--app-height,100dvh) - 355px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
+ .game-screen:has(#net input) .table{width:min(100%,max(214px,calc(var(--app-height,100dvh) - 398px - var(--board-top-inset,env(safe-area-inset-top)) - env(safe-area-inset-bottom))))}
 }
 /* Explicit palettes work even on Safari versions before CSS light-dark().
    Preserve the original cream/plum visual language rather than invert it. */
@@ -245,3 +245,38 @@ body[data-screen=game][data-turn=mine] #board button.d:not(.sel):not(.chk):not(.
   .game-screen .status-row{min-height:110px}
 }
 html body{--g:var(--app-bg);background:var(--app-bg);transition:none}
+/* The settings stay directly under the title. The primary action is
+   always above the bottom safe area; only overflowing settings scroll. */
+#setupScreen{gap:6px;overflow:hidden}
+#setupScreen .settings-form{justify-content:flex-start;flex:1 1 0;min-height:0}
+#setupScreen .settings-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:0 1 auto}
+#setupScreen .start-game{flex:none;margin-top:auto}
+.account-actions{display:flex;flex-wrap:wrap;gap:8px}.account-panel form,.account-panel label,#transferBox{display:grid;gap:8px}
+.account-panel input{background:var(--g);color:var(--ink);border:2px solid var(--ink);border-radius:10px;font:inherit;width:100%;min-height:44px;padding:8px 12px}
+.account-panel p:empty{display:none}.account-panel p{margin:0}.account-panel [hidden]{display:none!important}
+#rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rate-card{display:flex;flex-direction:column;gap:4px;min-width:0;background:var(--g);padding:10px;border-radius:12px}.rate-card h3{margin:0;font-size:15px}.rate-card strong{font-size:23px}.rate-card small,.profile-history small{color:var(--sub)}
+.rate-card svg{width:100%;height:34px}.profile-history li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:baseline}.profile-history li span{overflow-wrap:anywhere}.profile-history small{grid-column:1/-1}
+/* Status and cards form one group. Align the headers, not the bottoms of
+   cards of different sizes. Keep an undo slot even when it is hidden. */
+.game-screen .hand-strip{align-items:start}
+.game-screen #chosenSlot{align-self:start;align-content:start}
+.game-screen .side #acts:empty{display:none}
+@media(min-width:681px){
+ .game-screen .side{padding-top:0;gap:6px}
+ .game-screen .status-row{min-height:80px}
+ .game-screen .game{row-gap:6px}
+}
+@media(max-width:680px){
+ .game-screen .game{align-content:start;row-gap:3px!important}
+ .game-screen .side{padding-top:0;align-content:start}
+ .game-screen .status-row{min-height:44px}
+ .game-screen .side .txt{padding:0}
+ .game-screen .hand-source #hand>p{margin-top:0}
+}
+
+/* No text may scroll behind iOS standalone's system overlay. Reserve a
+   clipped outer strip instead of padding inside each scroll container. */
+html[data-ios-standalone]{--ios-top:max(98px,env(safe-area-inset-top,0px));--board-top-inset:var(--ios-top)}
+html[data-ios-standalone] body{padding-top:var(--ios-top)}
+html[data-ios-standalone] .screen{height:calc(var(--app-height,100dvh) - var(--ios-top));max-height:calc(var(--app-height,100dvh) - var(--ios-top));padding-top:0}
+html[data-ios-standalone] .rules-dialog{inset-block-start:var(--ios-top);max-height:min(720px,calc(var(--app-height,100dvh) - var(--ios-top) - max(10px,env(safe-area-inset-bottom,0px))));overscroll-behavior:contain}

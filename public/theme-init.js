@@ -1,3 +1,8 @@
+/* Standalone iOS reports navigator.standalone; iPad desktop UA needs touch detection. */
+{
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches))document.documentElement.dataset.iosStandalone='1';
+}
 /* Run synchronously in <head>, before first styles are applied.
    A single, persisted preference controls native widgets and page colors. */
 window.CCTheme=(()=>{

@@ -6,11 +6,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/settings.cjs && node test/room-settings.cjs && node test/run.js",
-    "test:mobile": "node test/ui-mobile.cjs"
+    "test": "node --test test/settings.cjs test/accounts.cjs test/account-rooms.cjs test/match-stats.cjs && node test/room-settings.cjs && node test/run.js",
+    "test:mobile": "node test/ui-mobile.cjs",
+    "test:accounts-ui": "node test/accounts-ui.cjs && node test/compact-layout.cjs && node test/ios-standalone.cjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "dependencies": {
     "ws": "^8.23.4"

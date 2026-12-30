@@ -2,7 +2,8 @@
 // Вся партия живёт здесь. Игроку уходит только то, что ему положено видеть.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
-const E = require('./public/engine.js');
+const E = require('./public/engine.js'), botChoice=require('./server-bot');
+const botTimers=new WeakMap();
 
 const PORT = +(process.env.PORT ?? 3000);
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -13,6 +14,7 @@ const DAY = 864e5, KEEP = 14 * DAY, KEEP_EMPTY = DAY, MAX_ROOMS = +(process.env.
 // room: { id, seats: [{ name, token }, …], S, n, at, hist }
 const rooms = new Map(), dirty = new Set();
 fs.mkdirSync(DATA, { recursive: true });
+const accounts=require('./accounts').setup(DATA);
 const file = id => path.join(DATA, id + '.json');
 for (const f of fs.readdirSync(DATA)) {
   if (!f.endsWith('.json')) continue;
@@ -43,16 +45,25 @@ function visible(r, seat) {
 }
 const tell = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 function cast(r) {
-  const on = i => [...r.socks].some(w => w.seat === i);
+  const on = i => (r.bot && i===1) || [...r.socks].some(w => w.seat === i);
   const seats = r.seats.map((s, i) => s && { name: s.name, on: on(i) });
-  for (const w of r.socks) tell(w, { t: 'state', room: r.id, me: w.seat, n: r.n, seats, undo: r.hist.length > 0, S: visible(r, w.seat) });
+  for (const w of r.socks) { if(w.uid && accounts.user(w.req)?.id!==w.uid){w.close(4001,'Session ended');continue}
+    tell(w,{ t:'state',bot:!!r.bot,owned:!!r.seats[w.seat]?.accountId,startedAt:r.startedAt??null,finishedAt:r.finishedAt??null, room: r.id, me: w.seat, n: r.n, seats, undo: r.hist.length > 0, S: visible(r, w.seat) }); }
+  queueBot(r);
 }
 
+function queueBot(r){
+ if(!r.bot||!r.socks.size||r.S.phase==='over'||E.owner(r.S,r.S.turn)!==1||botTimers.has(r))return;
+ const gameId=r.S.gameId;
+ const timer=setTimeout(()=>{botTimers.delete(r);if(!r.socks.size||r.S.gameId!==gameId||r.S.phase==='over'||E.owner(r.S,r.S.turn)!==1)return;
+ try{const move=botChoice(r.S);if(!move||action(r,1,move)){console.error('Bot could not move');return}touch(r);accounts.record(r);cast(r)}catch(e){console.error('Bot turn failed:',e.name)}
+ },r.S.phase==='draw'?800:500);timer.unref();botTimers.set(r,timer)
+}
 // ---------- Действия игрока ----------
 function action(r, seat, m) {
   const S = r.S, full = r.seats[1];
   if (!full) return 'Соперник ещё не вошёл.';
-  if (m.t === 'again') { if (S.phase !== 'over') return 'Партия ещё идёт.'; r.S = newGame(S.kind, S.hm, S.settings); r.hist = []; return; }
+  if (m.t === 'again') { if (S.phase !== 'over') return 'Партия ещё идёт.'; r.S = newGame(S.kind, S.hm, S.settings); if(r.bot)r.S.flip=false; r.startedAt=Date.now();r.finishedAt=null;r.hist = []; return; }
   if (S.phase === 'over') return 'Партия окончена.';
   if (m.t === 'resign') { S.phase = 'over'; S.res = { win: 1 - seat, c: E.owner(S, 'w') === 1 - seat ? 'w' : 'b', why: 'resign' }; r.hist = []; return; }
   if (E.owner(S, S.turn) !== seat) return 'Сейчас ход соперника.';
@@ -75,12 +86,14 @@ function action(r, seat, m) {
 // ---------- HTTP ----------
 const PUB = path.join(__dirname, 'public');
 const FILES = { '/': ['index.html', 'text/html'], '/theme-init.js':['theme-init.js','text/javascript'],'/screens.js':['screens.js','text/javascript'],'/mobile.css':['mobile.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/app-icon-192.png':['app-icon-192.png','image/png'],'/app-icon-512.png':['app-icon-512.png','image/png'],'/engine.js': ['engine.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
+for(const f of ['accounts-ui.js','match-stats.js'])FILES['/'+f]=[f,'text/javascript'];
 const HEAD = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-cache',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; manifest-src 'self'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 const server = http.createServer((q, a) => {
   const p = q.url.split('?')[0];
+  if(p.startsWith('/api/'))return accounts.handle(q,a);
   if (p === '/healthz') return a.writeHead(200).end('ok');
   const f = FILES[/^\/g\/[\w-]{6,20}$/.test(p) ? '/' : p];
   if (!f || !['GET', 'HEAD'].includes(q.method)) return a.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Не найдено');
@@ -89,7 +102,9 @@ const server = http.createServer((q, a) => {
 
 // ---------- WebSocket ----------
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
-wss.on('connection', ws => {
+wss.on('connection', (ws,req) => {
+  if((req.headers.origin||req.headers.cookie)&&!accounts.originOK(req)){ws.close(1008,'Origin');return}
+  ws.req=req;ws.uid=accounts.user(req)?.id||null;
   ws.alive = true; ws.seat = -1; ws.room = null; ws.budget = RATE * 3; ws.made = 0;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
@@ -98,6 +113,7 @@ wss.on('connection', ws => {
     if (--ws.budget < 0) return ws.close(1008, 'Слишком часто');
     let m; try { m = JSON.parse(raw); } catch { return ws.close(1003); }
     if (!m || typeof m !== 'object') return ws.close(1003);
+    if(ws.uid&&accounts.user(ws.req)?.id!==ws.uid)return ws.close(4001,'Session ended');
     try { handle(ws, m); } catch (e) { console.error('Ошибка обработки', m.t, e); tell(ws, { t: 'error', text: 'Ошибка на сервере. Попробуйте ещё раз.' }); }
   });
 });
@@ -106,13 +122,15 @@ function handle(ws, m) {
   if (m.t === 'create') {
     if (!E.config(m.settings===undefined?{}:m.settings,m.hm!==false)) return tell(ws,{t:'error',fatal:true,text:'Недопустимые настройки партии.'});
     if (rooms.size >= MAX_ROOMS || ++ws.made > 10) return tell(ws, { t: 'error', fatal: true, text: 'Сейчас слишком много партий. Попробуйте позже.' });
-    const r = { id: rid(8), seats: [{ name: clean(m.name), token: rid(24) }, null], S: newGame(m.kind, m.hm, m.settings), n: 0, at: 0, hist: [], socks: new Set() };
-    rooms.set(r.id, r); touch(r); sit(ws, r, 0); tell(ws, { t: 'seat', room: r.id, token: r.seats[0].token }); return cast(r);
+    const acc=accounts.user(ws.req),bot=m.opponent==='bot';if(bot&&!acc)return tell(ws,{t:'error',fatal:true,text:'Войдите для игры с ботом на сервере.'});
+    const r = { id: rid(8), bot, startedAt:bot?Date.now():null, seats: [{ name: acc?.nick||clean(m.name), token: rid(24),accountId:acc?.id||null }, bot?{name:'Бот',bot:true}:null], S: newGame(m.kind, m.hm, m.settings), n: 0, at: 0, hist: [], socks: new Set() };
+    if(bot)r.S.flip=false;rooms.set(r.id, r); touch(r); sit(ws, r, 0); tell(ws, { t: 'seat', room: r.id, token: r.seats[0].token }); return cast(r);
   }
   if (m.t === 'join') {
     const r = typeof m.room === 'string' && rooms.get(m.room);
     if (!r) return tell(ws, { t: 'error', fatal: true, gone: true, room: String(m.room).slice(0, 20), text: 'Такой партии нет или она удалена.' });
     const seat = typeof m.token === 'string' ? r.seats.findIndex(s => s && s.token === m.token) : -1;
+    if(seat>=0 && r.seats[seat]?.accountId && r.seats[seat].accountId!==ws.uid)return tell(ws,{t:'error',fatal:true,text:'Это место принадлежит другому аккаунту.'});
     if (seat < 0 && r.seats[1]) return tell(ws, { t: 'error', fatal: true, text: 'В этой партии уже играют двое.' });
     sit(ws, r, seat); return cast(r);
   }
@@ -120,7 +138,8 @@ function handle(ws, m) {
   if (m.t === 'take') {
     if (ws.seat >= 0) return cast(r);
     if (r.seats[1]) return tell(ws, { t: 'error', fatal: true, text: 'В этой партии уже играют двое.' });
-    r.seats[1] = { name: clean(m.name), token: rid(24) }; ws.seat = 1; touch(r); tell(ws, { t: 'seat', room: r.id, token: r.seats[1].token });
+    const acc=accounts.user(ws.req);if(acc&&r.seats[0].accountId===acc.id)return tell(ws,{t:'error',text:'Нельзя играть за обе стороны одним аккаунтом.'});
+    r.startedAt=Date.now();r.seats[1] = { name: acc?.nick||clean(m.name), token: rid(24),accountId:acc?.id||null }; ws.seat = 1; touch(r); tell(ws, { t: 'seat', room: r.id, token: r.seats[1].token });
     for (const w of r.socks) if (w.seat < 0) { r.socks.delete(w); w.room = null; tell(w, { t: 'error', fatal: true, text: 'В этой партии уже играют двое.' }); }
     return cast(r);
   }
@@ -128,7 +147,7 @@ function handle(ws, m) {
   if (m.n !== r.n) return cast(r); // нажали по устаревшей картинке — просто присылаем свежую
   const err = action(r, ws.seat, m);
   if (err) return tell(ws, { t: 'error', text: err });
-  touch(r); cast(r);
+  touch(r);accounts.record(r);cast(r);
 }
 
 setInterval(flush, 1000).unref();

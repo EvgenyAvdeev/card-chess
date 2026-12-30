@@ -2,24 +2,12 @@
 window.CCScreens=(()=>{
 const $=id=>document.getElementById(id);
 const sections=Object.fromEntries(['home','setup','join','profile','game'].map(n=>[n,$(n+'Screen')]));
-const STATS='card-chess-profile-v2';
 const decks={bal:['Обычная','Числа 1–4 · 4 переворота'],wildest:['Бурная','Числа 1–4 · 8 переворотов'],full:['Полная','Числа 0–9 · 108 карт']};
 const reverseNames={always:'Переворот разрешён',safe:'Переворот только без шаха',off:'Без переворота'};
 let api={},active='home',last=null;
 const value=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
 const make=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
-const read=()=>{try{const x=JSON.parse(localStorage.getItem(STATS)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return{}}};
-const write=(x)=>{try{localStorage.setItem(STATS,JSON.stringify(x))}catch{}};
-function profile(){
- const entries=Object.values(read()).sort((a,b)=>b.at-a.at), personal=entries.filter(x=>x.result!=='local');
- $('profileStats').replaceChildren(...[
-  ['Завершено',entries.length],['Победы',personal.filter(x=>x.result==='win').length],['Поражения',personal.filter(x=>x.result==='loss').length],['Ничьи',personal.filter(x=>x.result==='draw').length]
- ].map(([label,n])=>{let d=make('div');d.append(make('b',n),make('span',label));return d}));
- $('profileHistory').replaceChildren();
- if(!entries.length){$('profileHistory').append(make('li','Завершите первую игру, чтобы увидеть статистику.'));return}
- for(const x of entries.slice(0,50)){const li=make('li'),labels={bot:'С ботом',net:'С другом онлайн',two:'Вдвоём на экране'},results={win:'Победа',loss:'Поражение',draw:'Ничья',local:'Завершена'};
- li.append(make('span',labels[x.mode]||'Партия'),make('b',results[x.result]||'Завершена'),make('small',new Date(x.at).toLocaleDateString('ru-RU')));$('profileHistory').append(li)}
-}
+function profile(){CCAccount.refresh()}
 function rooms(){
  const raw=api.listRooms?.()||{}, entries=Array.isArray(raw)?raw:Object.entries(raw);
  const visible=entries.filter(e=>Array.isArray(e)&&e[0]&&typeof e[1]==='object').sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,8);
@@ -60,7 +48,7 @@ function updateViewport(){const vv=window.visualViewport;
 function init(callbacks){
  updateViewport();window.addEventListener('resize',updateViewport,{passive:true});window.visualViewport?.addEventListener('resize',updateViewport,{passive:true});
 
- api=callbacks;
+ api=callbacks;CCAccount.init(api);
  $('homeCreate').onclick=()=>show('setup');$('homeJoin').onclick=()=>show('join');$('homeProfile').onclick=()=>show('profile');$('homeResume').onclick=()=>api.resume();
  document.querySelectorAll('[data-home]').forEach(x=>x.onclick=()=>show('home'));
  $('gameHome').onclick=()=>show('home');$('new').onclick=()=>show('setup');
@@ -68,18 +56,20 @@ function init(callbacks){
  $('rulesClose').onclick=()=>$('rulesDialog').close();
  api.nick();
  $('themeChoice').value=CCTheme.preference();$('themeChoice').onchange=e=>CCTheme.set(e.target.value);
- $('profileNameForm').onsubmit=e=>{e.preventDefault();$('profileNick').value=api.setNick($('profileNick').value);$('profileNameStatus').textContent='Имя сохранено. Будет видно в новых сетевых партиях.'};
+ $('profileNameForm').onsubmit=async e=>{e.preventDefault();try{$('profileNick').value=CCAccount.user?await CCAccount.setNick($('profileNick').value):api.setNick($('profileNick').value);$('profileNameStatus').textContent='Имя сохранено. Будет видно в новых сетевых партиях.'}catch(err){$('profileNameStatus').textContent=err.message}};
  $('setupForm').addEventListener('change',updateForm);
  $('setupForm').onsubmit=e=>{e.preventDefault();api.start(value('opponent'),value('kind'),config(),api.nick())};
  $('joinForm').onsubmit=e=>{e.preventDefault();const id=joinCode($('joinCode').value);if(!id){$('joinError').textContent='Нужна ссылка на комнату или её код.';$('joinError').hidden=false;return}$('joinError').hidden=true;api.join(id)};
  show('home');
 }
-function game(S,mode,seat){
+function game(S,mode,seat,meta={}){
  last=S;
  sections.game.dataset.phase=S?.phase||"";sections.game.dataset.mode=mode||"";
  if(S?.phase==='over'&&S.res&&S.gameId&&(mode!=='net'||seat===0||seat===1)){
-  const all=read(),id=String(S.gameId);
-  if(!Object.hasOwn(all,id)){const local=mode==='two',my=mode==='bot'?0:seat;all[id]={mode,at:Date.now(),result:local?'local':S.res.win===undefined?'draw':S.res.win===my?'win':'loss'};write(all);if(active==='profile')profile()}
+  if(meta.owned||(CCAccount.user&&mode!=='two'))return;
+  const local=mode==='two',my=mode==='bot'?0:seat,at=meta.finishedAt??Date.now();
+  CCAccount.localResult(String(S.gameId),{mode,at,result:local?'local':S.res.win===undefined?'draw':S.res.win===my?'win':'loss',opponent:meta.opponent||null,difficulty:mode==='bot'?S.settings?.difficulty||null:null,duration:Number.isFinite(meta.startedAt)?Math.max(0,at-meta.startedAt):null});
+  if(active==='profile')profile();
  }
 }
 return{init,show,game,active:()=>active}

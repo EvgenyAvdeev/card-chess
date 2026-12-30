@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path'),{spawn}=require('node:child_process'),{once}=require('node:events'),{chromium}=require('playwright');
+(async()=>{const data=await fs.mkdtemp(path.join(os.tmpdir(),'cc-account-ui-')),server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'0',DATA_DIR:data},stdio:['ignore','pipe','inherit']});
+ let browser;
+ try{const [msg]=await once(server.stdout,'data'),base='http://localhost:'+msg.toString().match(/localhost:(\d+)/)[1];
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),p=await ctx.newPage();p.setDefaultTimeout(4000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base);await p.evaluate(()=>localStorage.setItem('card-chess-profile-v2',JSON.stringify({'guest-old':{mode:'bot',result:'win',at:1700000000000}})));await p.click('#homeProfile');
+ await p.click('#showRegister');await p.fill('#authLogin','device_owner');await p.fill('#authPass','fixture-migration-1234');await p.click('#authSubmit');await p.waitForSelector('#transferBox:visible');
+ assert.equal(await p.evaluate(async()=>(await(await fetch('/api/stats')).json()).count),0);
+ await p.click('#transferNo');assert.equal(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('card-chess-profile-v2'))).length),1);
+ await p.click('#showImport');await p.click('#transferYes');await p.waitForFunction(()=>document.querySelector('#profileHistory')?.textContent.includes('С устройства'));
+ assert.equal(await p.evaluate(async()=>(await(await fetch('/api/stats')).json()).count),1);
+ await p.click('#logoutAccount');await p.waitForSelector('#showLogin:visible');await p.click('#showLogin');await p.fill('#authLogin','device_owner');await p.fill('#authPass','fixture-migration-1234');await p.click('#authSubmit');await p.waitForSelector('#logoutAccount:visible');
+ await p.click('#profileScreen [data-home]');await p.click('#homeCreate');await p.click('#setupForm button[type=submit]');await p.waitForURL(/\/g\//);
+ const resign=p.getByRole('button',{name:'Сдаться',exact:true});await resign.click();await p.getByRole('button',{name:'Точно сдаться?'}).click();await p.waitForSelector('#over:not([hidden])');
+ await p.getByRole('button',{name:'Посмотреть доску'}).click();await p.click('#gameHome');await p.click('#homeProfile');await p.waitForFunction(()=>document.querySelector('#profileHistory')?.textContent.includes('Обычный'));
+ assert.equal(await p.evaluate(async()=>(await(await fetch('/api/stats')).json()).count),2);
+ assert.equal(await p.locator('#rates .rate-card').count(),2);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await p.reload();await p.click('#gameHome');await p.click('#homeProfile');await p.waitForSelector('#logoutAccount:visible');assert.deepEqual(errors,[]);console.log('PASS mobile guest → registration → decline → manual consent → logout/login → server bot → chart/history/reload');
+ }finally{if(browser)await browser.close();if(server.exitCode===null){server.kill();await once(server,'exit')}await fs.rm(data,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1});

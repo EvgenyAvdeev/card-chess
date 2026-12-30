@@ -63,7 +63,7 @@ function banner(){turnIndicator();const N=$('net');N.innerHTML='';let t='',bs=[]
 if(mode==='net'){if(netMsg)t=netMsg;else if(!G)t='Подключаемся к партии…';
 else if(G.me<0){t=G.seats[0].name+' приглашает вас сыграть.';bs=[['Играть',()=>send({t:'take',name:nick()})]]}
 else if(!G.seats[1]){t='Отправьте другу ссылку. Как только он войдёт, партия начнётся.';const x=document.createElement('input');x.type='text';x.readOnly=true;x.value=location.origin+'/g/'+G.id;x.setAttribute('aria-label','Ссылка на партию');x.onfocus=()=>x.select();link=x;bs=[['Скопировать',async e=>{const b=e.currentTarget;x.select();try{await navigator.clipboard.writeText(x.value)}catch{document.execCommand('copy')}b.textContent='Скопировано'}]]}
-else{const o=G.seats[1-G.me];t=`Партия с игроком ${o.name}${o.on?'':'. Сейчас не в сети, партия сохранена'}.`;if(S.phase!=='over')bs=[['Сдаться',resign]]}
+else{const o=G.seats[1-G.me];t=G.bot?'Партия с ботом · '+(S.settings.difficulty==='easy'?'лёгкий':'обычный'):`Партия с игроком ${o.name}${o.on?'':'. Сейчас не в сети, партия сохранена'}.`;if(S.phase!=='over')bs=[['Сдаться',resign]]}
 if(!ready()||netMsg)bs.push(['В меню',()=>{location.href='/'}])}
 N.hidden=!t;if(!t)return;const p=document.createElement('p');p.textContent=t;const a=document.createElement('div');a.className='acts';bs.forEach(b=>mkBtn(a,...b));N.append(p);if(link)N.append(link);N.append(a)}
 function render(){const choices=S.phase==='wild'&&!away()?E.paints(S):[];const px=new Set(choices.filter(x=>x.mode===paintMode&&paintSel.every(i=>x.sq.includes(i))).flatMap(x=>x.sq));turnIndicator();const V=view(),tg=targets(),ck=E.inCheck(S.b,S.turn)?E.kingAt(S.b,S.turn):-1,act=S.phase==='play'&&S.left>0&&!away();
@@ -81,7 +81,7 @@ undo.disabled=!canUndo;undo.style.visibility=canUndo?'visible':'hidden';undo.onc
 $('log').innerHTML=S.log.slice(-40).reverse().map(l=>`<li><b>${esc(who(l.who))}, ${l.c==='w'?'белые':'чёрные'}, ${title(l.card).toLowerCase()}:</b> ${esc(l.mv.join(', '))||(l.card.k==='rev'?'стороны поменялись':l.card.k==='num'&&!l.card.n?'пропуск':'…')}</li>`).join('')||'<li>Здесь появится запись партии.</li>';
 const o=$('over');if(S.phase==='over'&&!shut){const q=S.res,mine=q.win!==undefined&&who(q.win)==='Вы';o.hidden=false;
 o.innerHTML=`<h2>${q.why==='mate'?(mine?'Мат, вы победили':'Мат, победа: '+esc(who(q.win))):q.why==='resign'?(mine?'Соперник сдался, вы победили':'Вы сдались'):'Ничья'}</h2><p>${q.why==='mate'?'Мат поставили '+(q.c==='w'?'белые':'чёрные')+'.':q.why==='stale'?'Пат: ходов нет, а шаха тоже нет.':q.why==='quiet'?'60 ходов без взятий, ходов пешкой и возвратов.':''}</p><div class="row"></div>`;
-const R=o.lastChild;mkBtn(R,'Сыграть ещё',()=>mode==='net'?send({t:'again'}):begin(mode,S.kind,S.hm,S.settings));mkBtn(R,'Посмотреть доску',()=>{shut=true;render()})}else o.hidden=true;CCScreens.game(S,mode,mode==='net'?(G?.me??-1):0)}
+const R=o.lastChild;mkBtn(R,'Сыграть ещё',()=>mode==='net'?send({t:'again'}):begin(mode,S.kind,S.hm,S.settings));mkBtn(R,'Посмотреть доску',()=>{shut=true;render()})}else o.hidden=true;CCScreens.game(S,G?.bot?'bot':mode,mode==='net'?(G?.me??-1):0,{owned:G?.owned,opponent:G?.seats?.[1-G.me]?.name,startedAt:G?.startedAt??S.startedAt,finishedAt:G?.finishedAt})}
 function showCard(deal){const slot=$('card');slot.innerHTML=S.card?cardEl(S.card):'';slot.classList.toggle('is-empty',!S.card);slot.setAttribute('aria-label',S.card?'Текущая карта: '+title(S.card):'Карта пока не выбрана');if(deal)slot.firstChild?.classList.add('deal')}
 // Локальная партия живёт в браузере, сетевая — только на сервере
 function save(){if(mode!=='net')try{localStorage.setItem(KEY,JSON.stringify({S,mode}))}catch{}}
@@ -114,7 +114,7 @@ async function robot(){if(running||mode!=='bot')return;running=true;try{while(CC
 if(S.phase==='draw'){const u=hist;await take(botCard());if(g===gen&&S.phase!=='draw')hist=[];continue}
 if(S.phase==='wild'){const x=E.choosePaint(S,S.settings?.difficulty==='easy');if(x)E.paint(S,x.mode,x.sq);render();save();continue}
 const m=botMove();if(!m)E.stop(S),render(),save();else doMove(m)}}finally{running=false}}
-function begin(m,k,h,settings){if(mode==='net')leave();gen++;mode=m;S=E.start(k,h,settings);resetPaint();CCScreens.show('game');hist=[];shut=false;seen=null;done()}
+function begin(m,k,h,settings){if(mode==='net')leave();gen++;mode=m;S=E.start(k,h,settings);S.startedAt=Date.now();resetPaint();CCScreens.show('game');hist=[];shut=false;seen=null;done()}
 
 // ---- Сеть: сервер ведёт партию, браузер только показывает её и просит сделать ход ----
 const RK='card-chess-rooms',NK='card-chess-nick';
@@ -122,12 +122,13 @@ const ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return 
 function cleanNick(v){return typeof v==='string'?v.replace(/[\p{C}]/gu,'').trim().slice(0,20):''}
 let savedNick=cleanNick(ls(NK,''));
 function randomNick(){const words=['Конь','Ферзь','Ладья','Шахматист','Игрок','Гроссмейстер','Слон'];const r=new Uint32Array(2);crypto.getRandomValues(r);return words[r[0]%words.length]+' '+(1000+r[1]%9000)}
-function nick(){if(!savedNick){savedNick=randomNick();put(NK,savedNick)}return savedNick}
+function nick(){if(CCAccount.user)return CCAccount.user.nick;if(!savedNick){savedNick=randomNick();put(NK,savedNick)}return savedNick}
 function setNick(v){savedNick=cleanNick(v)||nick();put(NK,savedNick);return savedNick}
 const mem={};
-const known=()=>ls(RK,{}),token=id=>known()[id]?.token||mem[id];
-function remember(id,x){if(x.token)mem[id]=x.token;const k=known();k[id]={...k[id],...x,at:Date.now()};put(RK,Object.fromEntries(Object.entries(k).sort((a,b)=>b[1].at-a[1].at).slice(0,20)))}
-function forget(id){const k=known();delete k[id];put(RK,k)}
+const roomKey=()=>CCAccount.user?RK+':u:'+CCAccount.user.id:RK;
+const known=()=>ls(roomKey(),{}),token=id=>known()[id]?.token||mem[id];
+function remember(id,x){if(x.token)mem[id]=x.token;const k=known();k[id]={...k[id],...x,at:Date.now()};put(roomKey(),Object.fromEntries(Object.entries(k).sort((a,b)=>b[1].at-a[1].at).slice(0,20)))}
+function forget(id){const k=known();delete k[id];put(roomKey(),k)}
 function send(m){if(ws?.readyState!==1||pend)return;pend=true;ws.send(JSON.stringify({...m,n:G?.n}))}
 function leave(){clearTimeout(rtimer);const w=ws;ws=null;w?.close();G=null;netMsg='';pend=false;document.title=TITLE;if(location.pathname!=='/')history.pushState(null,'','/')}
 // first — первое сообщение после подключения: создать партию или войти в неё
@@ -137,8 +138,8 @@ w.onmessage=e=>{if(w!==ws)return;const m=JSON.parse(e.data);pend=false;
 if(m.t==='seat'){remember(m.room,{token:m.token});if(location.pathname!=='/g/'+m.room)history.pushState(null,'','/g/'+m.room);return}
 if(m.t==='error'){if(m.fatal){stop=true;if(m.gone&&m.room)forget(m.room);netMsg=m.text;G=null}else $('sub').textContent=m.text;banner();return}
 if(m.t==='state'){retry=0;netMsg='';state(m)}};
-w.onclose=()=>{if(w!==ws||stop)return;pend=false;netMsg='Связь прервалась, подключаемся снова…';banner();rtimer=setTimeout(()=>connect(first),Math.min(10000,500*2**retry++))}}
-async function state(m){const same=G&&G.n===m.n&&G.me===m.me&&!!G.seats[1]===!!m.seats[1],presenceChanged=G&&JSON.stringify(G.seats)!==JSON.stringify(m.seats),was=G?S:null,old=view();G={id:m.room,me:m.me,seats:m.seats,n:m.n,undo:m.undo};
+w.onclose=ev=>{if(w!==ws||stop)return;if(ev.code===4001){location.assign('/');return}pend=false;netMsg='Связь прервалась, подключаемся снова…';banner();rtimer=setTimeout(()=>connect(first),Math.min(10000,500*2**retry++))}}
+async function state(m){const same=G&&G.n===m.n&&G.me===m.me&&!!G.seats[1]===!!m.seats[1],presenceChanged=G&&JSON.stringify(G.seats)!==JSON.stringify(m.seats),was=G?S:null,old=view();G={id:m.room,bot:m.bot,owned:m.owned,startedAt:m.startedAt,finishedAt:m.finishedAt,me:m.me,seats:m.seats,n:m.n,undo:m.undo};
 if(m.me>=0)remember(G.id,{opp:m.seats[1-m.me]?.name||'',over:m.S.phase==='over'});
 if(same){turnIndicator();if(presenceChanged||$('net').textContent.includes('Связь прервалась')){banner();bar('p0',bottom());bar('p1',1-bottom())}return}
 S=m.S;resetPaint();sel=dropT=null;shut=false;document.title=(S.phase!=='over'&&ready()&&!away()?'Ваш ход! ':'')+TITLE;showCard(!!was&&!!S.card&&S.log.length>was.log.length);if(busy)return;
@@ -154,8 +155,10 @@ const localGame=()=>{const d=ls(KEY,null);return d?.S?.b?.length===64&&Array.isA
 function resumeLocal(){const d=localGame();if(!d)return;if(mode==='net')leave();gen++;S=d.S;mode=d.mode;
 E.upgrade(S);
 hist=[];seen=null;shut=false;CCScreens.show('game');done()}
-CCScreens.init({start(m,kind,config,name){if(m==='net'){setNick(name||'');enter({t:'create',kind,hm:config.handSize>0,settings:config,name:nick()})}else begin(m,kind,config.handSize>0,config)},
+async function initialize(){await CCAccount.boot();
+CCScreens.init({changed(){gen++;if(ws)leave();for(const key of Object.keys(mem))delete mem[key]},start(m,kind,config,name){if(m==='net'||m==='bot'&&CCAccount.user){enter({t:'create',opponent:m,kind,hm:config.handSize>0,settings:config,name:nick()})}else begin(m,kind,config.handSize>0,config)},
 join(id){if(!/^[\w-]{6,20}$/.test(id))return;location.assign('/g/'+id)},resume:resumeLocal,
-listRooms:known,localResume:()=>!!localGame(),nick,setNick});
+listRooms:known,localResume:()=>!CCAccount.user&&!!localGame(),nick,setNick});
 if(rm)enter({t:'join',room:rm,token:token(rm)});else CCScreens.show('home');
+}initialize();
 }
