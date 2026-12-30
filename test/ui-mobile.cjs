@@ -101,10 +101,10 @@ async function main(){
       await noDocumentOverflow(page,label+' bot setup');
       if(size.width===390){
         // Simulate reduced dynamic viewport as when keyboard or browser controls
-        // consume height. The screen may scroll; the outer document must not.
+        // consume height. Only the settings list may scroll; the title, submit and document must not.
         await page.setViewportSize({width:390,height:360});
         await page.waitForFunction(()=>innerHeight===360&&document.getElementById('setupScreen').clientHeight<=362);
-        const compact=await page.locator('#setupScreen').evaluate(el=>({h:el.clientHeight,s:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
+        const compact=await page.locator('#setupScreen .settings-list').evaluate(el=>({h:el.clientHeight,s:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
         assert(compact.s>compact.h,'compact form should be internally scrollable: '+JSON.stringify(compact));
         assert(['auto','scroll'].includes(compact.overflow));
         await s.start.scrollIntoViewIfNeeded();
