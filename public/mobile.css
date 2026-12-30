@@ -276,7 +276,7 @@ html body{--g:var(--app-bg);background:var(--app-bg);transition:none}
 
 /* No text may scroll behind iOS standalone's system overlay. Reserve a
    clipped outer strip instead of padding inside each scroll container. */
-html[data-ios-standalone]{--ios-top:max(98px,env(safe-area-inset-top,0px));--board-top-inset:var(--ios-top)}
+html[data-ios-standalone]{--ios-top:max(62px,env(safe-area-inset-top,0px));--board-top-inset:var(--ios-top)}
 html[data-ios-standalone] body{padding-top:var(--ios-top)}
 html[data-ios-standalone] .screen{height:calc(var(--app-height,100dvh) - var(--ios-top));max-height:calc(var(--app-height,100dvh) - var(--ios-top));padding-top:0}
 html[data-ios-standalone] .rules-dialog{inset-block-start:var(--ios-top);max-height:min(720px,calc(var(--app-height,100dvh) - var(--ios-top) - max(10px,env(safe-area-inset-bottom,0px))));overscroll-behavior:contain}
