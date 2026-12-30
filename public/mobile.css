@@ -297,3 +297,21 @@ html[data-profile-keyboard] #profileScreen{
  position:absolute;inset:auto;top:var(--profile-keyboard-top);left:50%;transform:translateX(-50%);margin:0;
  height:var(--profile-keyboard-height);max-height:var(--profile-keyboard-height);padding-top:8px;padding-bottom:8px
 }
+
+/* Align the first title line, not merely the header rectangles. The
+   welcome content remains vertically balanced in the space below the brand. */
+.home-screen{justify-content:flex-start}
+.home-screen .home-hero{margin-top:auto}
+.home-screen .home-foot{margin-bottom:auto}
+@media(max-height:680px){.home-screen .home-actions{margin-bottom:auto}.home-screen:has(#homeResume:not([hidden])) .home-actions{margin-bottom:0}.home-screen #homeResume:not([hidden]){margin-bottom:auto}}
+.home-screen .brand span,.game-head h1{line-height:1.05;align-self:flex-start;margin-block-start:calc(3px + .18em)}
+.home-screen .brand span{margin-block-start:calc(5px + .18em)}
+@media(max-width:680px){.game-head h1{margin-block-start:calc(4px + .18em)}}
+@media(min-width:681px){.game-head h1{font-size:26px!important}}
+.game-screen{padding-top:max(14px,env(safe-area-inset-top))}
+.game-screen .game-head{min-height:44px;padding-block:0!important;align-items:center}
+@media(max-height:680px){.game-screen{padding-top:max(8px,env(safe-area-inset-top))}}
+
+/* Include the matching regular-browser top gutter in the small-screen board budget. */
+html:not([data-ios-standalone]){--board-top-inset:max(14px,env(safe-area-inset-top))}
+@media(max-height:680px){html:not([data-ios-standalone]){--board-top-inset:max(8px,env(safe-area-inset-top))}}
